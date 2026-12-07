@@ -1,0 +1,60 @@
+import type { ReactNode } from 'react'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from './auth/AuthContext'
+import { Layout } from './components/Layout'
+import { Notice, Spinner } from './components/ui'
+import { isManager } from './lib/roles'
+import { SettingsProvider } from './lib/settings'
+import { Account } from './pages/Account'
+import { Home } from './pages/Home'
+import { Login } from './pages/Login'
+import { SetPassword } from './pages/SetPassword'
+import { Settings } from './pages/Settings'
+import { Users } from './pages/Users'
+
+function ManagersOnly({ children }: { children: ReactNode }) {
+  const { profile } = useAuth()
+  return isManager(profile?.role) ? children : <Navigate to="/" replace />
+}
+
+function Gate() {
+  const { loading, session, profile, recovering, signOut } = useAuth()
+
+  if (loading) return <div className="grid min-h-dvh place-items-center"><Spinner /></div>
+  if (!session) return <Login />
+  if (!profile) {
+    return (
+      <div className="grid min-h-dvh place-items-center p-4">
+        <div className="max-w-sm space-y-4 text-center">
+          <Notice kind="error">Tu usuario no está activo en el sistema. Habla con el dueño.</Notice>
+          <button type="button" className="btn-ghost" onClick={signOut}>Cerrar sesión</button>
+        </div>
+      </div>
+    )
+  }
+  if (recovering || profile.must_change_password) return <SetPassword />
+
+  return (
+    <SettingsProvider>
+      <HashRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="usuarios" element={<ManagersOnly><Users /></ManagersOnly>} />
+            <Route path="configuracion" element={<ManagersOnly><Settings /></ManagersOnly>} />
+            <Route path="mi-cuenta" element={<Account />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </HashRouter>
+    </SettingsProvider>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Gate />
+    </AuthProvider>
+  )
+}

@@ -1,0 +1,107 @@
+import { useState } from 'react'
+import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import { ROLE_LABEL } from '../lib/roles'
+import { useSettings } from '../lib/settings'
+import { Icon } from './Icon'
+import { Logo } from './Logo'
+import { NAV_ITEMS } from './nav'
+
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  const { profile, signOut } = useAuth()
+  const { settings } = useSettings()
+  const items = NAV_ITEMS.filter((i) => profile && i.roles.includes(profile.role))
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className={`flex items-center gap-3 pt-5 pb-6 pl-4 ${onNavigate ? "pr-16" : "pr-4"}`}>
+        <Logo />
+        <div className="min-w-0">
+          <p className="font-display text-lg leading-tight font-bold">{settings?.name ?? 'Body Perfect Gym'}</p>
+          <p className="truncate text-xs text-muted">Gestión</p>
+        </div>
+      </div>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Menú principal">
+        {items.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex min-h-11 items-center gap-3 rounded-xl border px-3 font-medium transition ${
+                isActive
+                  ? 'border-violet/70 bg-violet/15 text-ink shadow-[0_0_18px_rgb(124_92_255/0.35)]'
+                  : 'border-transparent text-muted hover:translate-x-[3px] hover:text-ink'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Icon name={item.icon} className={`size-5 ${isActive ? 'text-violet' : ''}`} />
+                {item.label}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="border-t border-line p-4">
+        <p className="truncate font-semibold">{profile?.full_name}</p>
+        <p className="mb-3 text-sm text-muted">{profile && ROLE_LABEL[profile.role]}</p>
+        <button type="button" className="btn-ghost w-full" onClick={signOut}>
+          <Icon name="logout" />
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function Layout() {
+  const [open, setOpen] = useState(false)
+  const { settings } = useSettings()
+
+  return (
+    <div className="min-h-dvh lg:pl-72">
+      {/* Panel fijo en pantallas anchas */}
+      <aside className="glass fixed inset-y-0 left-0 z-30 hidden w-72 rounded-none border-y-0 border-l-0 lg:block">
+        <SidebarContent />
+      </aside>
+
+      {/* Barra superior en tablet vertical y celular */}
+      <header className="glass sticky top-0 z-20 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-3 py-2 lg:hidden">
+        <button type="button" className="btn-ghost size-11 p-0" onClick={() => setOpen(true)} aria-label="Abrir menú">
+          <Icon name="menu" />
+        </button>
+        <p className="font-display text-lg font-bold">{settings?.name ?? 'Body Perfect Gym'}</p>
+      </header>
+
+      {/* Cajón */}
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <aside
+            className="glass absolute inset-y-0 left-0 w-[min(20rem,85vw)] rounded-none rounded-r-2xl border-l-0"
+            style={{ background: 'rgb(16 16 33 / 0.97)' }}
+          >
+            <button
+              type="button"
+              className="btn-ghost absolute top-4 right-3 size-11 p-0"
+              onClick={() => setOpen(false)}
+              aria-label="Cerrar menú"
+            >
+              <Icon name="x" />
+            </button>
+            <SidebarContent onNavigate={() => setOpen(false)} />
+          </aside>
+        </div>
+      )}
+
+      <main className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">
+        <Outlet />
+      </main>
+    </div>
+  )
+}

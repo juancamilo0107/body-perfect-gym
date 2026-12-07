@@ -1,0 +1,105 @@
+@import 'tailwindcss';
+
+/* ===== Tema: cambiar los colores aquí y se aplican en toda la app ===== */
+@theme {
+  --color-bg: #070713;
+  --color-card: #101021;
+  --color-line: #242440;
+  --color-ink: #ecebfa;
+  --color-muted: #8c8bb0;
+  --color-violet: #7c5cff;
+  --color-cyan: #3de7f5;
+  --color-ok: #34e3a0;
+  --color-danger: #ff5c7a;
+  --color-warn: #ffc857;
+  --color-wa: #25d366;
+
+  --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    min-height: 100dvh;
+    background-image:
+      radial-gradient(60rem 40rem at 85% -10%, rgb(124 92 255 / 0.18), transparent 60%),
+      radial-gradient(40rem 30rem at -10% 110%, rgb(61 231 245 / 0.08), transparent 60%),
+      radial-gradient(rgb(140 139 176 / 0.09) 1px, transparent 1px);
+    background-size: auto, auto, 22px 22px;
+    background-attachment: fixed;
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-wide;
+  }
+  input, select, textarea, button {
+    font: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(124 92 255 / 0.6) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgb(124 92 255 / 0.6);
+    border-radius: 999px;
+  }
+}
+
+@utility glass {
+  background: rgb(16 16 33 / 0.72);
+  border: 1px solid rgb(36 36 64 / 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: var(--radius-2xl);
+}
+
+@utility input {
+  @apply min-h-11 w-full rounded-xl border border-line bg-bg/70 px-3.5 text-ink transition-colors placeholder:text-muted/70;
+  &:focus {
+    @apply border-violet outline-none;
+    box-shadow: 0 0 0 3px rgb(124 92 255 / 0.25);
+  }
+}
+
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-muted;
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50;
+  &:not(:disabled):active {
+    transform: scale(0.97);
+  }
+}
+
+@utility btn-primary {
+  @apply btn bg-violet text-white;
+  box-shadow: 0 0 18px rgb(124 92 255 / 0.35);
+  &:not(:disabled):hover {
+    box-shadow: 0 0 26px rgb(124 92 255 / 0.55);
+  }
+}
+
+@utility btn-ghost {
+  @apply btn border border-line bg-card/60 text-ink hover:border-violet/60;
+}
+
+@utility btn-danger {
+  @apply btn border border-danger/50 bg-danger/10 text-danger hover:bg-danger/20;
+}
+
+@utility money {
+  @apply font-display tabular-nums;
+}

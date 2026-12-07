@@ -1,0 +1,103 @@
+import { useEffect, type ReactNode } from 'react'
+import { Icon } from './Icon'
+
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+        {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <section className={`glass p-5 ${className}`}>{children}</section>
+}
+
+export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return (
+    <label className="block">
+      <span className="label">{label}</span>
+      {children}
+      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+    </label>
+  )
+}
+
+export function Notice({ kind, children }: { kind: 'error' | 'ok' | 'info'; children: ReactNode }) {
+  const styles = {
+    error: 'border-danger/50 bg-danger/10 text-danger',
+    ok: 'border-ok/50 bg-ok/10 text-ok',
+    info: 'border-cyan/40 bg-cyan/10 text-cyan',
+  }[kind]
+  return (
+    <div role={kind === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${styles}`}>
+      {children}
+    </div>
+  )
+}
+
+export function Modal({
+  title,
+  open,
+  onClose,
+  children,
+}: {
+  title: string
+  open: boolean
+  onClose: () => void
+  children: ReactNode
+}) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="glass max-h-[92dvh] w-full overflow-y-auto rounded-b-none p-5 sm:max-w-lg sm:rounded-2xl"
+        style={{ background: 'rgb(16 16 33 / 0.96)' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">{title}</h2>
+          <button type="button" className="btn-ghost size-11 p-0" onClick={onClose} aria-label="Cerrar">
+            <Icon name="x" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function Spinner({ label = 'Cargando…' }: { label?: string }) {
+  return (
+    <div className="flex items-center gap-3 p-6 text-muted" role="status">
+      <span className="size-5 animate-spin rounded-full border-2 border-violet border-t-transparent" />
+      {label}
+    </div>
+  )
+}
+
+export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted' | 'ok' | 'danger' | 'violet' | 'cyan' | 'warn' }) {
+  const styles = {
+    muted: 'border-line text-muted',
+    ok: 'border-ok/40 text-ok bg-ok/10',
+    danger: 'border-danger/40 text-danger bg-danger/10',
+    violet: 'border-violet/50 text-violet bg-violet/10',
+    cyan: 'border-cyan/40 text-cyan bg-cyan/10',
+    warn: 'border-warn/40 text-warn bg-warn/10',
+  }[tone]
+  return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${styles}`}>{children}</span>
+}
