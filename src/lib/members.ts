@@ -19,6 +19,7 @@ export interface MemberOverview {
   due_date: string | null
   days_left: number | null
   balance: number
+  last_plan_is_day?: boolean
 }
 
 export const STATUS_LABEL: Record<MemberStatus, string> = {

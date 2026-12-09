@@ -6,6 +6,7 @@ import { Notice, Spinner } from './components/ui'
 import { isManager } from './lib/roles'
 import { SettingsProvider } from './lib/settings'
 import { Account } from './pages/Account'
+import { Expirations } from './pages/Expirations'
 import { Home } from './pages/Home'
 import { InitialLoad } from './pages/InitialLoad'
 import { Login } from './pages/Login'
@@ -51,6 +52,7 @@ function Gate() {
             <Route path="socios/nuevo" element={<MemberForm />} />
             <Route path="socios/:id" element={<MemberDetail />} />
             <Route path="socios/:id/editar" element={<MemberForm />} />
+            <Route path="vencimientos" element={<Expirations />} />
             <Route path="vender" element={<Sell />} />
             <Route path="ventas/:id" element={<Receipt />} />
             <Route path="planes" element={<Plans />} />

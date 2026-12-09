@@ -135,3 +135,15 @@
     border-color: #999 !important;
   }
 }
+
+/* Indicador "vence hoy" */
+@keyframes due-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.6); opacity: 0.45; }
+}
+.due-pulse {
+  animation: due-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .due-pulse { animation: none; }
+}

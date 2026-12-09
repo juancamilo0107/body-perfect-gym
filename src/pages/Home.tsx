@@ -1,48 +1,197 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { Card } from '../components/ui'
-import { formatTime } from '../lib/format'
+import { GoalRing, Sparkline } from '../components/charts'
+import { DueMemberCard } from '../components/DueMemberCard'
+import { Card, EmptyState, Spinner } from '../components/ui'
+import { formatMoney } from '../lib/format'
+import type { MemberOverview } from '../lib/members'
 import { useSettings } from '../lib/settings'
+import { supabase } from '../lib/supabase'
+import { useDueData } from '../lib/useDueData'
+import { fillTemplate, openReminder } from '../lib/whatsapp'
 
-/** Fecha de hoy en Bogotá, sin depender de la zona del equipo. */
+interface Stats {
+  active_members: number
+  active_goal: number
+  income_goal: number | null
+  due_today: number
+  due_trend: number[]
+  pending_total: number
+  pending_members: number
+  pending_trend: number[]
+  income_month: number | null
+  income_trend: number[] | null
+}
+
+interface RecentSale {
+  id: string
+  receipt_number: number
+  created_at: string
+  total: number
+  status: string
+  members: { full_name: string } | null
+}
+
 function todayInBogota() {
-  return new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
+  return new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
+}
+
+function timeOf(ts: string) {
+  return new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(ts))
 }
 
 export function Home() {
   const { profile } = useAuth()
   const { settings } = useSettings()
-  const firstName = profile?.full_name.split(' ')[0] ?? ''
+  const { data, reload } = useDueData()
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [recent, setRecent] = useState<RecentSale[] | null>(null)
+  const isTrainer = profile?.role === 'trainer'
+
+  useEffect(() => {
+    supabase.rpc('dashboard_stats').then(({ data }) => setStats(data as Stats))
+    if (!isTrainer) {
+      supabase
+        .from('sales')
+        .select('id, receipt_number, created_at, total, status, members(full_name)')
+        .order('created_at', { ascending: false })
+        .limit(6)
+        .then(({ data }) => setRecent((data ?? []) as unknown as RecentSale[]))
+    }
+  }, [isTrainer])
+
+  const days = [...new Set(settings?.reminder_days ?? [3, 2, 0])].sort((a, b) => a - b)
+  const candidates = (data?.members ?? []).filter((m) => !m.last_plan_is_day && m.days_left !== null)
+  const columns = days.map((d) => ({
+    title: d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : `En ${d} días`,
+    members: candidates.filter((m) => m.days_left === d),
+  }))
+  const expired = candidates
+    .filter((m) => (m.days_left ?? 0) < 0 && (m.days_left ?? 0) >= -30)
+    .sort((a, b) => (b.days_left ?? 0) - (a.days_left ?? 0))
+
+  async function whatsapp(m: MemberOverview) {
+    if (!data || !settings) return
+    await openReminder(m, fillTemplate(settings.whatsapp_template, m, data.plans, data.methods))
+    reload()
+  }
 
   return (
     <>
       <div className="mb-6">
-        <p className="text-sm text-muted capitalize">{todayInBogota()}</p>
-        <h1 className="text-3xl font-bold">Hola, {firstName}</h1>
-        {settings?.slogan && <p className="mt-1 text-cyan">{settings.slogan}</p>}
+        <p className="text-sm text-muted first-letter:uppercase">{todayInBogota()}</p>
+        <h1 className="text-3xl font-bold">Hola, {profile?.full_name.split(' ')[0]}</h1>
       </div>
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card>
-          <h2 className="mb-3 text-lg font-semibold">Horarios</h2>
-          <ul className="space-y-2">
-            {settings?.opening_hours.map((d) => (
-              <li key={d.day} className="flex flex-wrap justify-between gap-2">
-                <span className="text-muted">{d.day}</span>
-                <span className="font-medium">
-                  {d.closed || d.ranges.length === 0 ? 'Cerrado' : d.ranges.map((r) => `${formatTime(r.from)} – ${formatTime(r.to)}`).join(' · ')}
-                </span>
-              </li>
+
+      {/* Próximos a vencer: lo primero que se ve */}
+      <section className="mb-6">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <h2 className="text-xl font-semibold">Próximos a vencer</h2>
+          <Link to="/vencimientos" className="text-sm text-cyan">Ver todos →</Link>
+        </div>
+        {!data ? (
+          <Spinner />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {columns.map((col) => (
+              <DueColumn key={col.title} title={col.title} count={col.members.length} tone={col.title === 'Hoy' ? 'danger' : 'warn'}>
+                {col.members.map((m) => (
+                  <DueMemberCard key={m.id} member={m} reminded={data.reminded.has(`${m.id}|${m.due_date}`)} onWhatsApp={() => whatsapp(m)} />
+                ))}
+              </DueColumn>
             ))}
-          </ul>
-        </Card>
+            <DueColumn title="Vencidos" count={expired.length} tone="danger">
+              {expired.slice(0, 6).map((m) => (
+                <DueMemberCard key={m.id} member={m} reminded={data.reminded.has(`${m.id}|${m.due_date}`)} onWhatsApp={() => whatsapp(m)} />
+              ))}
+              {expired.length > 6 && (
+                <Link to="/vencimientos" className="block py-2 text-center text-sm text-cyan">Ver {expired.length - 6} más →</Link>
+              )}
+            </DueColumn>
+          </div>
+        )}
+      </section>
+
+      {/* Indicadores */}
+      <section className="mb-6 grid gap-4 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
         <Card>
-          <h2 className="mb-3 text-lg font-semibold">{settings?.name}</h2>
-          <p>{settings?.address}</p>
-          {settings?.address_notes && <p className="mt-1 text-sm text-muted">{settings.address_notes}</p>}
-          <p className="mt-3 text-sm">
-            <span className="text-muted">Teléfono y WhatsApp:</span> {settings?.phone}
-          </p>
+          <h2 className="mb-2 text-lg font-semibold">Meta de socios activos</h2>
+          {stats ? <GoalRing value={stats.active_members} goal={stats.active_goal} /> : <Spinner />}
         </Card>
-      </div>
+        <div className="grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Kpi label="Vencen hoy" value={stats ? String(stats.due_today) : '—'} trend={stats?.due_trend} color="#FF5C7A" hint="Próximos 7 días" />
+          {!isTrainer && (
+            <Kpi
+              label="Ingresos del mes"
+              value={stats ? formatMoney(stats.income_month) : '—'}
+              trend={stats?.income_trend ?? undefined}
+              color="#34E3A0"
+              hint={stats?.income_goal ? `Meta ${formatMoney(stats.income_goal)} · ${Math.round(((stats.income_month ?? 0) / stats.income_goal) * 100)}%` : 'Últimos 6 meses'}
+            />
+          )}
+          <Kpi
+            label="Saldos pendientes"
+            value={stats ? formatMoney(stats.pending_total) : '—'}
+            valueClass={stats && stats.pending_total > 0 ? 'text-danger' : ''}
+            trend={stats?.pending_trend}
+            color="#FFC857"
+            hint={stats ? `${stats.pending_members} ${stats.pending_members === 1 ? 'socio' : 'socios'} con saldo` : ''}
+            to="/socios?filtro=saldo"
+          />
+        </div>
+      </section>
+
+      {!isTrainer && (
+        <section className="grid gap-4 lg:grid-cols-2">
+          <Card>
+            <h2 className="mb-3 text-lg font-semibold">Últimos cobros</h2>
+            {recent === null ? (
+              <Spinner />
+            ) : recent.length === 0 ? (
+              <EmptyState>Aún no hay cobros.</EmptyState>
+            ) : (
+              <ul className="divide-y divide-line">
+                {recent.map((s) => (
+                  <li key={s.id}>
+                    <Link to={`/ventas/${s.id}`} className={`flex min-h-12 items-center gap-3 py-2 hover:text-cyan ${s.status === 'voided' ? 'line-through opacity-60' : ''}`}>
+                      <span className="min-w-0 flex-1 truncate">{s.members?.full_name ?? 'Venta'}</span>
+                      <span className="text-sm text-muted">{timeOf(s.created_at)}</span>
+                      <span className="money w-24 text-right">{formatMoney(s.total)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </section>
+      )}
     </>
   )
+}
+
+function DueColumn({ title, count, tone, children }: { title: string; count: number; tone: 'danger' | 'warn'; children: ReactNode }) {
+  return (
+    <Card className="p-3">
+      <div className="mb-3 flex items-center justify-between px-1">
+        <h3 className="font-semibold">{title}</h3>
+        <span className={`money rounded-full px-2.5 text-sm ${tone === 'danger' ? 'bg-danger/15 text-danger' : 'bg-warn/15 text-warn'}`}>{count}</span>
+      </div>
+      <div className="space-y-3">{count === 0 ? <p className="px-1 py-3 text-sm text-muted">Nadie.</p> : children}</div>
+    </Card>
+  )
+}
+
+function Kpi({ label, value, trend, color, hint, valueClass = '', to }: { label: string; value: string; trend?: number[]; color: string; hint?: string; valueClass?: string; to?: string }) {
+  const body = (
+    <Card className="h-full">
+      <p className="text-sm text-muted">{label}</p>
+      <div className="mt-2 flex items-end justify-between gap-2">
+        <p className={`font-display text-3xl font-bold tabular-nums ${valueClass}`}>{value}</p>
+        {trend && <Sparkline values={trend.map(Number)} color={color} />}
+      </div>
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+    </Card>
+  )
+  return to ? <Link to={to}>{body}</Link> : body
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Badge, Card, EmptyState, PageHeader, PendingBalance, Spinner } from '../components/ui'
 import { formatDate } from '../lib/format'
@@ -17,7 +17,8 @@ const FILTERS: { id: 'all' | MemberStatus | 'pending'; label: string }[] = [
 export function Members() {
   const [members, setMembers] = useState<MemberOverview[] | null>(null)
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('all')
+  const [params] = useSearchParams()
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>(params.get('filtro') === 'saldo' ? 'pending' : 'all')
 
   useEffect(() => {
     supabase
