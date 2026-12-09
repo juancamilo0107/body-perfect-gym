@@ -6,6 +6,7 @@ import { DueMemberCard } from '../components/DueMemberCard'
 import { Card, EmptyState, Spinner } from '../components/ui'
 import { formatMoney } from '../lib/format'
 import type { MemberOverview } from '../lib/members'
+import { fetchLowStock, type Product } from '../lib/products'
 import { useSettings } from '../lib/settings'
 import { supabase } from '../lib/supabase'
 import { useDueData } from '../lib/useDueData'
@@ -47,10 +48,12 @@ export function Home() {
   const { data, reload } = useDueData()
   const [stats, setStats] = useState<Stats | null>(null)
   const [recent, setRecent] = useState<RecentSale[] | null>(null)
+  const [lowStock, setLowStock] = useState<Product[]>([])
   const isTrainer = profile?.role === 'trainer'
 
   useEffect(() => {
     supabase.rpc('dashboard_stats').then(({ data }) => setStats(data as Stats))
+    fetchLowStock().then(setLowStock)
     if (!isTrainer) {
       supabase
         .from('sales')
@@ -83,6 +86,14 @@ export function Home() {
         <p className="text-sm text-muted first-letter:uppercase">{todayInBogota()}</p>
         <h1 className="text-3xl font-bold">Hola, {profile?.full_name.split(' ')[0]}</h1>
       </div>
+
+      {lowStock.length > 0 && (
+        <Link to="/productos" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-danger/50 bg-danger/10 px-4 py-3 text-sm hover:bg-danger/15">
+          <span className="font-semibold text-danger">Stock bajo</span>
+          <span className="min-w-0 flex-1">{lowStock.map((p) => `${p.name} (${p.stock})`).join(' · ')}</span>
+          <span className="text-cyan">Ver productos →</span>
+        </Link>
+      )}
 
       {/* Próximos a vencer: lo primero que se ve */}
       <section className="mb-6">
@@ -155,7 +166,7 @@ export function Home() {
                 {recent.map((s) => (
                   <li key={s.id}>
                     <Link to={`/ventas/${s.id}`} className={`flex min-h-12 items-center gap-3 py-2 hover:text-cyan ${s.status === 'voided' ? 'line-through opacity-60' : ''}`}>
-                      <span className="min-w-0 flex-1 truncate">{s.members?.full_name ?? 'Venta'}</span>
+                      <span className="min-w-0 flex-1 truncate">{s.members?.full_name ?? 'Venta de mostrador'}</span>
                       <span className="text-sm text-muted">{timeOf(s.created_at)}</span>
                       <span className="money w-24 text-right">{formatMoney(s.total)}</span>
                     </Link>

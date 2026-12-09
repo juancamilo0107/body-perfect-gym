@@ -22,6 +22,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/vencimientos', label: 'Vencimientos', icon: 'calendar', roles: ALL },
   { to: '/vender', label: 'Vender', icon: 'cart', roles: ALL },
   { to: '/caja', label: 'Caja', icon: 'cash', roles: ALL },
+  { to: '/productos', label: 'Productos', icon: 'box', roles: ALL },
   { to: '/planes', label: 'Planes', icon: 'tag', roles: ALL },
   { to: '/autorizaciones', label: 'Autorizaciones', icon: 'shield', roles: MANAGERS, showPending: true },
   { to: '/promociones', label: 'Promociones', icon: 'percent', roles: MANAGERS },

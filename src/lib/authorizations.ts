@@ -1,4 +1,4 @@
-export type AuthAction = 'discount' | 'void_sale' | 'void_payment' | 'freeze'
+export type AuthAction = 'discount' | 'void_sale' | 'void_payment' | 'freeze' | 'negative_stock'
 
 export interface AuthorizationRow {
   id: string
@@ -20,6 +20,7 @@ export const ACTION_LABEL: Record<AuthAction, string> = {
   void_sale: 'Anular venta',
   void_payment: 'Anular pago',
   freeze: 'Congelar membresía',
+  negative_stock: 'Vender sin stock',
 }
 
 export const AUTH_STATUS_LABEL: Record<AuthorizationRow['status'], string> = {

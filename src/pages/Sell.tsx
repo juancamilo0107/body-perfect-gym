@@ -8,6 +8,7 @@ import { newKey, planDueDate, todayBogota } from '../lib/dates'
 import { formatDate, formatMoney } from '../lib/format'
 import { normalizeSearch, STATUS_LABEL, STATUS_TONE, type MemberOverview, type Plan } from '../lib/members'
 import { useOpenSession } from '../lib/cash'
+import { toProduct, type Product } from '../lib/products'
 import { promoDetail, toPromotion, type Promotion } from '../lib/promotions'
 import { isManager } from '../lib/roles'
 import { rpcMessage, type PaymentMethod } from '../lib/sales'
@@ -45,7 +46,11 @@ export function Sell() {
   const [promos, setPromos] = useState<Promotion[]>([])
   const [promoId, setPromoId] = useState('')
   const [authId, setAuthId] = useState<string | null>(null)
-  const [authorizing, setAuthorizing] = useState(false)
+  const [stockAuthId, setStockAuthId] = useState<string | null>(null)
+  const [authorizing, setAuthorizing] = useState<'discount' | 'stock' | null>(null)
+  const [products, setProducts] = useState<Product[]>([])
+  const [productItems, setProductItems] = useState<{ productId: string; qty: number }[]>([])
+  const [productQuery, setProductQuery] = useState('')
   const [key, setKey] = useState(newKey)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,8 +60,10 @@ export function Sell() {
       supabase.from('member_overview').select('*').order('full_name'),
       supabase.from('plans').select('*').eq('active', true).order('sort_order'),
       supabase.from('payment_methods').select('*').eq('active', true).order('sort_order'),
+      supabase.from('products').select('*').eq('active', true).order('name'),
       supabase.from('promotions').select('*').eq('active', true).lte('starts_on', todayBogota()).gte('ends_on', todayBogota()).order('name'),
-    ]).then(([m, p, pm, pr]) => {
+    ]).then(([m, p, pm, prod, pr]) => {
+      setProducts((prod.data ?? []).map(toProduct))
       setPromos((pr.data ?? []).map(toPromotion))
       setMembers((m.data ?? []).map((x) => ({ ...x, balance: Number(x.balance) })) as MemberOverview[])
       const planList = (p.data ?? []).map((x) => ({ ...x, price: Number(x.price) })) as Plan[]
@@ -73,7 +80,11 @@ export function Sell() {
 
   const member = members?.find((m) => m.id === memberId) ?? null
 
-  const subtotal = items.reduce((s, it) => s + (plans.find((p) => p.id === it.planId)?.price ?? 0) * it.periods, 0)
+  const productLines = productItems.map((it) => ({ ...it, product: products.find((p) => p.id === it.productId)! })).filter((l) => l.product)
+  const shortages = productLines.filter((l) => l.qty > l.product.stock)
+  const subtotal =
+    items.reduce((s, it) => s + (plans.find((p) => p.id === it.planId)?.price ?? 0) * it.periods, 0) +
+    productLines.reduce((s, l) => s + l.product.sale_price * l.qty, 0)
   const discountN = Number(digits(discount)) || 0
   const promo = promos.find((p) => p.id === promoId) ?? null
   // Misma regla que create_sale en la base de datos
@@ -98,6 +109,15 @@ export function Sell() {
   useEffect(() => {
     setAuthId(null)
   }, [discountN, memberId])
+  useEffect(() => {
+    setStockAuthId(null)
+  }, [productItems])
+
+  const productResults = useMemo(() => {
+    const q = normalizeSearch(productQuery)
+    if (!q) return []
+    return products.filter((p) => normalizeSearch(p.name).includes(q) && !productItems.some((i) => i.productId === p.id)).slice(0, 6)
+  }, [products, productQuery, productItems])
   const paid = payments.reduce((s, p) => s + (Number(digits(p.amount)) || 0), 0)
   const balance = total - paid
 
@@ -137,36 +157,46 @@ export function Sell() {
       .slice(0, 8)
   }, [members, query])
 
-  async function submit(e?: FormEvent, approvedId?: string) {
+  async function submit(e?: FormEvent, approved?: { discount?: string; stock?: string }) {
     e?.preventDefault()
     if (busy) return
-    const auth = approvedId ?? authId
+    const auth = approved?.discount ?? authId
+    const stockAuth = approved?.stock ?? stockAuthId
     if (!session) return setError('No hay caja abierta. Abre la caja antes de cobrar.')
     setError('')
-    if (!member) return setError('Escoge el socio.')
-    if (items.length === 0) return setError('Agrega al menos un plan.')
+    if (items.length === 0 && productLines.length === 0) return setError('Agrega al menos un plan o producto.')
+    if (items.length > 0 && !member) return setError('Escoge el socio para cobrar el plan.')
     if (discountN + promoDiscount > subtotal) return setError('Los descuentos no pueden ser mayores que el valor.')
     if (!promoApplies) return setError('La promoción no aplica a los planes escogidos.')
     if (discountN > 0 && !discountReason.trim()) return setError('Escribe el motivo del descuento.')
     const pays = payments.filter((p) => Number(digits(p.amount)) > 0).map((p) => ({ method_id: p.methodId, amount: Number(digits(p.amount)) }))
     if (paid > total) return setError('Los pagos superan el total.')
-    if (pays.length === 0 && !approvedId && !confirm('No registraste ningún pago. Todo el valor quedará pendiente. ¿Continuar?')) return
+    if (!member && paid < total) return setError('Una venta sin socio debe pagarse completa.')
+    if (pays.length === 0 && !approved && !confirm('No registraste ningún pago. Todo el valor quedará pendiente. ¿Continuar?')) return
     if (discountN > 0 && !manager && !auth) {
-      setAuthorizing(true)
+      setAuthorizing('discount')
+      return
+    }
+    if (shortages.length > 0 && !manager && !stockAuth) {
+      setAuthorizing('stock')
       return
     }
 
     setBusy(true)
     const { data, error } = await supabase.rpc('create_sale', {
       p_idempotency_key: key,
-      p_member_id: member.id,
-      p_items: items.map((i) => ({ plan_id: i.planId, periods: i.periods })),
+      p_member_id: member?.id ?? null,
+      p_items: [
+        ...items.map((i) => ({ plan_id: i.planId, periods: i.periods })),
+        ...productLines.map((l) => ({ product_id: l.productId, quantity: l.qty })),
+      ],
       p_payments: pays,
       p_discount: discountN,
       p_discount_reason: discountN > 0 ? discountReason.trim() : null,
       p_notes: notes.trim(),
       p_promotion_id: promo?.id ?? null,
       p_authorization_id: discountN > 0 && !manager ? auth : null,
+      p_stock_authorization_id: shortages.length > 0 && !manager ? stockAuth : null,
     })
     if (error) {
       setBusy(false)
@@ -181,7 +211,7 @@ export function Sell() {
 
   return (
     <>
-      <PageHeader title="Vender" subtitle="Cobro de planes y renovaciones." />
+      <PageHeader title="Vender" subtitle="Cobro de planes, renovaciones y productos." />
       {session === null && (
         <div className="mb-5">
           <Notice kind="error">
@@ -222,6 +252,7 @@ export function Sell() {
                   ))}
                 </ul>
                 {query.trim() && results.length === 0 && <p className="mt-2 text-sm text-muted">No se encontró. Créalo primero en Socios → Nuevo socio.</p>}
+                <p className="mt-2 text-xs text-muted">Para vender solo productos no hace falta escoger socio.</p>
               </>
             )}
             {member && member.balance > 0 && (
@@ -255,7 +286,7 @@ export function Sell() {
                       </div>
                     </div>
                     <p className="money min-w-24 pb-2.5 text-right text-lg">{formatMoney((plan?.price ?? 0) * it.periods)}</p>
-                    {items.length > 1 && (
+                    {(
                       <button type="button" className="btn-ghost size-11 p-0" aria-label="Quitar plan" onClick={() => setItems(items.filter((_, j) => j !== i))}>
                         <Icon name="x" className="size-4" />
                       </button>
@@ -265,7 +296,7 @@ export function Sell() {
               })}
             </div>
             <button type="button" className="mt-3 text-sm text-cyan" onClick={() => plans[0] && setItems([...items, { planId: plans[0].id, periods: 1 }])}>
-              + Agregar otro plan
+              {items.length ? '+ Agregar otro plan' : '+ Agregar plan'}
             </button>
             {preview.length > 0 && (
               <div className="mt-4 rounded-xl bg-violet/10 p-3 text-sm">
@@ -277,6 +308,57 @@ export function Sell() {
               </div>
             )}
           </Card>
+
+          {products.length > 0 && (
+            <Card>
+              <h2 className="mb-3 text-lg font-semibold">Productos</h2>
+              {productLines.length > 0 && (
+                <div className="mb-3 space-y-2">
+                  {productLines.map((l) => {
+                    const short = l.qty > l.product.stock
+                    const setQty = (q: number) => setProductItems(productItems.map((x) => (x.productId === l.productId ? { ...x, qty: q } : x)))
+                    return (
+                      <div key={l.productId} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+                        <div className="min-w-40 flex-1">
+                          <p className="font-medium">{l.product.name}</p>
+                          <p className={`text-xs ${short ? 'text-danger' : 'text-muted'}`}>
+                            {formatMoney(l.product.sale_price)} c/u · stock {l.product.stock}{short ? ' · no alcanza: necesita autorización' : ''}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button type="button" className="btn-ghost size-11 p-0" aria-label="Menos" onClick={() => setQty(Math.max(1, l.qty - 1))}>−</button>
+                          <span className="money w-10 text-center text-lg">{l.qty}</span>
+                          <button type="button" className="btn-ghost size-11 p-0" aria-label="Más" onClick={() => setQty(Math.min(1000, l.qty + 1))}>+</button>
+                        </div>
+                        <p className="money min-w-20 text-right">{formatMoney(l.product.sale_price * l.qty)}</p>
+                        <button type="button" className="btn-ghost size-11 p-0" aria-label="Quitar producto" onClick={() => setProductItems(productItems.filter((x) => x.productId !== l.productId))}>
+                          <Icon name="x" className="size-4" />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+              <input className="input" type="search" placeholder="Buscar producto para agregar" value={productQuery} onChange={(e) => setProductQuery(e.target.value)} />
+              {productResults.length > 0 && (
+                <ul className="mt-2 divide-y divide-line">
+                  {productResults.map((p) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-violet/10"
+                        onClick={() => { setProductItems([...productItems, { productId: p.id, qty: 1 }]); setProductQuery('') }}
+                      >
+                        <span className="flex-1 font-medium">{p.name}</span>
+                        <span className={`text-sm ${p.stock <= 0 ? 'text-danger' : 'text-muted'}`}>stock {p.stock}</span>
+                        <span className="money">{formatMoney(p.sale_price)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
 
           {promos.length > 0 && (
             <Card>
@@ -372,7 +454,7 @@ export function Sell() {
             </div>
 
             {error && <div className="mt-4"><Notice kind="error">{error}</Notice></div>}
-            <button className="btn-primary mt-4 w-full text-lg" disabled={busy || !session || !member || items.length === 0 || balance < 0}>
+            <button className="btn-primary mt-4 w-full text-lg" disabled={busy || !session || (items.length > 0 && !member) || (items.length === 0 && productLines.length === 0) || balance < 0}>
               {busy ? 'Registrando…' : `Cobrar ${formatMoney(paid)}`}
             </button>
             {plans.length > 0 && items.some((it) => plans.find((p) => p.id === it.planId)?.duration_qty === 1 && plans.find((p) => p.id === it.planId)?.duration_unit === 'days') && (
@@ -382,19 +464,33 @@ export function Sell() {
           </Card>
         </div>
       </form>
-      {authorizing && member && (
+      {authorizing === 'discount' && (
         <AuthorizeModal
           action="discount"
-          payload={{ member_id: member.id, amount: discountN }}
-          summary={`Descuento de ${formatMoney(discountN)} a ${member.full_name} (venta de ${formatMoney(subtotal)})`}
+          payload={{ member_id: member?.id ?? null, amount: discountN }}
+          summary={`Descuento de ${formatMoney(discountN)}${member ? ` a ${member.full_name}` : ''} (venta de ${formatMoney(subtotal)})`}
           reason={discountReason.trim()}
-          onClose={() => setAuthorizing(false)}
+          onClose={() => setAuthorizing(null)}
           onApproved={(id) => {
-            setAuthorizing(false)
+            setAuthorizing(null)
             setAuthId(id)
-            submit(undefined, id)
+            submit(undefined, { discount: id })
           }}
-          onExecuted={() => setAuthorizing(false)}
+          onExecuted={() => setAuthorizing(null)}
+        />
+      )}
+      {authorizing === 'stock' && (
+        <AuthorizeModal
+          action="negative_stock"
+          payload={{ idempotency_key: key }}
+          summary={`Vender sin stock suficiente: ${shortages.map((l) => `${l.product.name} (pide ${l.qty}, hay ${l.product.stock})`).join(', ')}`}
+          onClose={() => setAuthorizing(null)}
+          onApproved={(id) => {
+            setAuthorizing(null)
+            setStockAuthId(id)
+            submit(undefined, { discount: authId ?? undefined, stock: id })
+          }}
+          onExecuted={() => setAuthorizing(null)}
         />
       )}
     </>

@@ -146,6 +146,7 @@ export function Receipt() {
               <span>
                 {i.description}
                 {i.duration_unit && i.duration_qty && <span className="text-muted"> ({planDuration({ duration_unit: i.duration_unit, duration_qty: i.duration_qty })}{i.quantity > 1 ? ` × ${i.quantity}` : ''})</span>}
+                {!i.duration_unit && i.quantity > 1 && <span className="text-muted"> × {i.quantity}</span>}
               </span>
               <span className="money">{formatMoney(i.line_total)}</span>
             </div>

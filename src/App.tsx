@@ -16,6 +16,7 @@ import { MemberDetail } from './pages/MemberDetail'
 import { MemberForm } from './pages/MemberForm'
 import { Members } from './pages/Members'
 import { Plans } from './pages/Plans'
+import { Products } from './pages/Products'
 import { Promotions } from './pages/Promotions'
 import { Raffle } from './pages/Raffle'
 import { Receipt } from './pages/Receipt'
@@ -60,6 +61,7 @@ function Gate() {
             <Route path="vender" element={<Sell />} />
             <Route path="ventas/:id" element={<Receipt />} />
             <Route path="caja" element={<Cash />} />
+            <Route path="productos" element={<Products />} />
             <Route path="planes" element={<Plans />} />
             <Route path="autorizaciones" element={<ManagersOnly><Authorizations /></ManagersOnly>} />
             <Route path="promociones" element={<ManagersOnly><Promotions /></ManagersOnly>} />
