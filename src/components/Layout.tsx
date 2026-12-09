@@ -10,7 +10,9 @@ import { NAV_ITEMS } from './nav'
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { profile, signOut } = useAuth()
   const { settings } = useSettings()
-  const items = NAV_ITEMS.filter((i) => profile && i.roles.includes(profile.role))
+  const items = NAV_ITEMS.filter(
+    (i) => profile && i.roles.includes(profile.role) && (!i.needsInitialLoad || settings?.initial_load_enabled),
+  )
 
   return (
     <div className="flex h-full flex-col">

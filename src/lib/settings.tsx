@@ -24,6 +24,7 @@ export interface GymSettings {
   active_members_goal: number
   monthly_income_goal: number | null
   whatsapp_template: string
+  initial_load_enabled: boolean
 }
 
 interface SettingsState {

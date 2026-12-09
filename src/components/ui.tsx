@@ -90,7 +90,9 @@ export function Spinner({ label = 'Cargando…' }: { label?: string }) {
   )
 }
 
-export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted' | 'ok' | 'danger' | 'violet' | 'cyan' | 'warn' }) {
+export type BadgeTone = 'muted' | 'ok' | 'danger' | 'violet' | 'cyan' | 'warn'
+
+export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?: BadgeTone }) {
   const styles = {
     muted: 'border-line text-muted',
     ok: 'border-ok/40 text-ok bg-ok/10',
@@ -100,4 +102,18 @@ export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?
     warn: 'border-warn/40 text-warn bg-warn/10',
   }[tone]
   return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${styles}`}>{children}</span>
+}
+
+/** Saldo pendiente en rojo, marcado como "Pendiente". No muestra nada si es 0. */
+export function PendingBalance({ amount, className = '' }: { amount: number; className?: string }) {
+  if (!amount || amount <= 0) return null
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border border-danger/50 bg-danger/10 px-2.5 py-0.5 text-xs font-bold text-danger ${className}`}>
+      Pendiente <span className="money">{new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount).replace(/\s/g, '')}</span>
+    </span>
+  )
+}
+
+export function EmptyState({ children }: { children: ReactNode }) {
+  return <p className="px-2 py-8 text-center text-muted">{children}</p>
 }

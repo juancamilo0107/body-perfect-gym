@@ -12,6 +12,7 @@ const TABS = [
   { id: 'reminders', label: 'Recordatorios y metas' },
   { id: 'whatsapp', label: 'Mensaje de WhatsApp' },
   { id: 'shifts', label: 'Turnos de caja' },
+  { id: 'members', label: 'Socios' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -48,6 +49,7 @@ export function Settings() {
           {tab === 'reminders' && <RemindersForm settings={settings} />}
           {tab === 'whatsapp' && <TemplateForm settings={settings} />}
           {tab === 'shifts' && <CatalogEditor table="cash_shift_types" />}
+          {tab === 'members' && <MembersSettings settings={settings} />}
         </>
       )}
     </>
@@ -383,5 +385,129 @@ function CatalogForm({ table, row, nextOrder, onDone }: { table: CatalogTable; r
       {error && <Notice kind="error">{error}</Notice>}
       <button className="btn-primary w-full" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
     </form>
+  )
+}
+
+/* ===== Socios: carga inicial y campos extra ===== */
+const FIELD_TYPE_LABEL = { text: 'Texto', number: 'Número', date: 'Fecha', boolean: 'Sí / No' } as const
+type FieldType = keyof typeof FIELD_TYPE_LABEL
+
+interface CustomFieldRow {
+  id: string
+  key: string
+  label: string
+  field_type: FieldType
+  active: boolean
+  sort_order: number
+}
+
+function slugKey(label: string): string {
+  const base = label
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 36)
+  return /^[a-z]/.test(base) ? base : `campo_${base}`.slice(0, 40)
+}
+
+function MembersSettings({ settings }: { settings: GymSettings }) {
+  const { busy, msg, save } = useSaveSettings()
+  const [fields, setFields] = useState<CustomFieldRow[] | null>(null)
+  const [label, setLabel] = useState('')
+  const [type, setType] = useState<FieldType>('text')
+  const [error, setError] = useState('')
+
+  async function load() {
+    const { data } = await supabase.from('member_custom_fields').select('*').order('sort_order').order('label')
+    setFields((data ?? []) as CustomFieldRow[])
+  }
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function add(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    const key = slugKey(label)
+    if (!key || key === 'campo_') return setError('Escribe un nombre para el campo.')
+    const { error } = await supabase
+      .from('member_custom_fields')
+      .insert({ key, label: label.trim(), field_type: type, sort_order: (fields?.length ?? 0) + 1 })
+    if (error) return setError(error.code === '23505' ? 'Ya existe un campo con ese nombre.' : 'No se pudo crear el campo.')
+    setLabel('')
+    load()
+  }
+
+  async function update(f: CustomFieldRow, changes: Partial<CustomFieldRow>) {
+    setError('')
+    const { error } = await supabase.from('member_custom_fields').update(changes).eq('id', f.id)
+    if (error) setError('No se pudo guardar el campo.')
+    load()
+  }
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      <Card>
+        <h2 className="mb-1 text-lg font-semibold">Carga inicial</h2>
+        <p className="mb-4 text-sm text-muted">
+          Pantalla para pasar los socios del cuaderno sin generar cobros. Desactívala cuando termines la migración.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge tone={settings.initial_load_enabled ? 'ok' : 'muted'}>{settings.initial_load_enabled ? 'Activa' : 'Desactivada'}</Badge>
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={busy}
+            onClick={() => save({ initial_load_enabled: !settings.initial_load_enabled })}
+          >
+            {settings.initial_load_enabled ? 'Desactivar carga inicial' : 'Activar carga inicial'}
+          </button>
+        </div>
+        {msg && <div className="mt-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
+      </Card>
+
+      <Card>
+        <h2 className="mb-1 text-lg font-semibold">Campos extra de los socios</h2>
+        <p className="mb-4 text-sm text-muted">Datos adicionales que quieras guardar de cada socio. Todos son opcionales.</p>
+        {fields === null ? (
+          <Spinner />
+        ) : (
+          <ul className="mb-4 divide-y divide-line">
+            {fields.map((f) => (
+              <li key={f.id} className="flex flex-wrap items-center gap-2 py-2">
+                <input
+                  className="input max-w-56 flex-1"
+                  defaultValue={f.label}
+                  aria-label="Nombre del campo"
+                  onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== f.label && update(f, { label: e.target.value.trim() })}
+                />
+                <Badge>{FIELD_TYPE_LABEL[f.field_type]}</Badge>
+                {!f.active && <Badge tone="danger">Inactivo</Badge>}
+                <button type="button" className="btn-ghost ml-auto" onClick={() => update(f, { active: !f.active })}>
+                  {f.active ? 'Desactivar' : 'Activar'}
+                </button>
+              </li>
+            ))}
+            {fields.length === 0 && <li className="py-2 text-sm text-muted">Aún no hay campos extra.</li>}
+          </ul>
+        )}
+        <form onSubmit={add} className="flex flex-wrap items-end gap-2">
+          <div className="min-w-40 flex-1">
+            <Field label="Nuevo campo"><input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ej.: EPS" /></Field>
+          </div>
+          <Field label="Tipo">
+            <select className="input" value={type} onChange={(e) => setType(e.target.value as FieldType)}>
+              {Object.entries(FIELD_TYPE_LABEL).map(([k, v]) => (
+                <option key={k} value={k}>{v}</option>
+              ))}
+            </select>
+          </Field>
+          <button className="btn-primary"><Icon name="plus" /> Agregar</button>
+        </form>
+        {error && <div className="mt-3"><Notice kind="error">{error}</Notice></div>}
+      </Card>
+    </div>
   )
 }

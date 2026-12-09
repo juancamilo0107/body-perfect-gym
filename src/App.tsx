@@ -7,7 +7,12 @@ import { isManager } from './lib/roles'
 import { SettingsProvider } from './lib/settings'
 import { Account } from './pages/Account'
 import { Home } from './pages/Home'
+import { InitialLoad } from './pages/InitialLoad'
 import { Login } from './pages/Login'
+import { MemberDetail } from './pages/MemberDetail'
+import { MemberForm } from './pages/MemberForm'
+import { Members } from './pages/Members'
+import { Plans } from './pages/Plans'
 import { SetPassword } from './pages/SetPassword'
 import { Settings } from './pages/Settings'
 import { Users } from './pages/Users'
@@ -40,6 +45,12 @@ function Gate() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
+            <Route path="socios" element={<Members />} />
+            <Route path="socios/nuevo" element={<MemberForm />} />
+            <Route path="socios/:id" element={<MemberDetail />} />
+            <Route path="socios/:id/editar" element={<MemberForm />} />
+            <Route path="planes" element={<Plans />} />
+            <Route path="carga-inicial" element={<ManagersOnly><InitialLoad /></ManagersOnly>} />
             <Route path="usuarios" element={<ManagersOnly><Users /></ManagersOnly>} />
             <Route path="configuracion" element={<ManagersOnly><Settings /></ManagersOnly>} />
             <Route path="mi-cuenta" element={<Account />} />
