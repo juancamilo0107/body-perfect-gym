@@ -26,6 +26,8 @@ export interface GymSettings {
   whatsapp_template: string
   initial_load_enabled: boolean
   max_freeze_days: number
+  default_hourly_rate: number
+  default_monthly_salary: number
 }
 
 interface SettingsState {
@@ -41,7 +43,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     const { data } = await supabase.from('gym_settings').select('*').eq('id', 1).maybeSingle()
-    if (data) setSettings({ ...data, monthly_income_goal: data.monthly_income_goal === null ? null : Number(data.monthly_income_goal) })
+    if (data)
+      setSettings({
+        ...data,
+        monthly_income_goal: data.monthly_income_goal === null ? null : Number(data.monthly_income_goal),
+        default_hourly_rate: Number(data.default_hourly_rate),
+        default_monthly_salary: Number(data.default_monthly_salary),
+      })
   }, [])
 
   useEffect(() => {

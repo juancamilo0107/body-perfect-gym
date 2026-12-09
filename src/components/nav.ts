@@ -14,6 +14,7 @@ export interface NavItem {
 
 const ALL: Role[] = ['owner', 'admin', 'reception', 'trainer']
 const MANAGERS: Role[] = ['owner', 'admin']
+const TRAINER: Role[] = ['trainer']
 
 // Las opciones de las siguientes fases se agregan aquí a medida que se construyen.
 export const NAV_ITEMS: NavItem[] = [
@@ -23,6 +24,9 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/vender', label: 'Vender', icon: 'cart', roles: ALL },
   { to: '/caja', label: 'Caja', icon: 'cash', roles: ALL },
   { to: '/productos', label: 'Productos', icon: 'box', roles: ALL },
+  { to: '/reloj', label: 'Reloj', icon: 'clock', roles: ALL },
+  { to: '/mis-turnos', label: 'Mis turnos', icon: 'chart', roles: TRAINER },
+  { to: '/entrenadores', label: 'Entrenadores', icon: 'dumbbell', roles: MANAGERS },
   { to: '/planes', label: 'Planes', icon: 'tag', roles: ALL },
   { to: '/autorizaciones', label: 'Autorizaciones', icon: 'shield', roles: MANAGERS, showPending: true },
   { to: '/promociones', label: 'Promociones', icon: 'percent', roles: MANAGERS },

@@ -49,11 +49,14 @@ export function Home() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [recent, setRecent] = useState<RecentSale[] | null>(null)
   const [lowStock, setLowStock] = useState<Product[]>([])
+  const [reviewShifts, setReviewShifts] = useState(0)
+  const manager = profile?.role === 'owner' || profile?.role === 'admin'
   const isTrainer = profile?.role === 'trainer'
 
   useEffect(() => {
     supabase.rpc('dashboard_stats').then(({ data }) => setStats(data as Stats))
     fetchLowStock().then(setLowStock)
+    if (manager) supabase.from('trainer_shift_view').select('id', { count: 'exact', head: true }).eq('needs_review', true).then(({ count }) => setReviewShifts(count ?? 0))
     if (!isTrainer) {
       supabase
         .from('sales')
@@ -62,7 +65,7 @@ export function Home() {
         .limit(6)
         .then(({ data }) => setRecent((data ?? []) as unknown as RecentSale[]))
     }
-  }, [isTrainer])
+  }, [isTrainer, manager])
 
   const days = [...new Set(settings?.reminder_days ?? [3, 2, 0])].sort((a, b) => a - b)
   const candidates = (data?.members ?? []).filter((m) => !m.last_plan_is_day && m.days_left !== null)
@@ -92,6 +95,14 @@ export function Home() {
           <span className="font-semibold text-danger">Stock bajo</span>
           <span className="min-w-0 flex-1">{lowStock.map((p) => `${p.name} (${p.stock})`).join(' · ')}</span>
           <span className="text-cyan">Ver productos →</span>
+        </Link>
+      )}
+
+      {reviewShifts > 0 && (
+        <Link to="/entrenadores" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-danger/50 bg-danger/10 px-4 py-3 text-sm hover:bg-danger/15">
+          <span className="font-semibold text-danger">Turnos por revisar</span>
+          <span className="min-w-0 flex-1">{reviewShifts} {reviewShifts === 1 ? 'turno de entrenador pasó' : 'turnos de entrenadores pasaron'} de 12 horas.</span>
+          <span className="text-cyan">Revisar →</span>
         </Link>
       )}
 

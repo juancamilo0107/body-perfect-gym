@@ -8,12 +8,14 @@ import { SettingsProvider } from './lib/settings'
 import { Account } from './pages/Account'
 import { Authorizations } from './pages/Authorizations'
 import { Cash } from './pages/Cash'
+import { Clock } from './pages/Clock'
 import { Expirations } from './pages/Expirations'
 import { Home } from './pages/Home'
 import { InitialLoad } from './pages/InitialLoad'
 import { Login } from './pages/Login'
 import { MemberDetail } from './pages/MemberDetail'
 import { MemberForm } from './pages/MemberForm'
+import { MyShifts } from './pages/MyShifts'
 import { Members } from './pages/Members'
 import { Plans } from './pages/Plans'
 import { Products } from './pages/Products'
@@ -23,6 +25,7 @@ import { Receipt } from './pages/Receipt'
 import { Sell } from './pages/Sell'
 import { SetPassword } from './pages/SetPassword'
 import { Settings } from './pages/Settings'
+import { Trainers } from './pages/Trainers'
 import { Users } from './pages/Users'
 
 function ManagersOnly({ children }: { children: ReactNode }) {
@@ -62,6 +65,9 @@ function Gate() {
             <Route path="ventas/:id" element={<Receipt />} />
             <Route path="caja" element={<Cash />} />
             <Route path="productos" element={<Products />} />
+            <Route path="reloj" element={<Clock />} />
+            <Route path="mis-turnos" element={<MyShifts />} />
+            <Route path="entrenadores" element={<ManagersOnly><Trainers /></ManagersOnly>} />
             <Route path="planes" element={<Plans />} />
             <Route path="autorizaciones" element={<ManagersOnly><Authorizations /></ManagersOnly>} />
             <Route path="promociones" element={<ManagersOnly><Promotions /></ManagersOnly>} />
