@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { PaymentModal } from '../components/PaymentModal'
 import { Badge, Card, EmptyState, PageHeader, PendingBalance, Spinner } from '../components/ui'
 import { formatDate, formatMoney } from '../lib/format'
 import { ageFrom, DOCUMENT_TYPES, STATUS_LABEL, STATUS_TONE, type CustomField, type MemberOverview } from '../lib/members'
@@ -18,6 +19,16 @@ interface Membership {
   created_at: string
 }
 
+interface SaleSummary {
+  id: string
+  receipt_number: number
+  created_at: string
+  total: number
+  status: 'active' | 'voided'
+  items: string
+  balance: number
+}
+
 const SOURCE_LABEL: Record<Membership['source'], string> = {
   sale: 'Cobro',
   initial_load: 'Carga inicial',
@@ -30,6 +41,9 @@ export function MemberDetail() {
   const [extra, setExtra] = useState<{ notes: string; custom_data: Record<string, unknown> } | null>(null)
   const [fields, setFields] = useState<CustomField[]>([])
   const [history, setHistory] = useState<Membership[]>([])
+  const [sales, setSales] = useState<SaleSummary[]>([])
+  const [paying, setPaying] = useState<SaleSummary | null>(null)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     if (!id) return
@@ -38,13 +52,33 @@ export function MemberDetail() {
       supabase.from('members').select('notes, custom_data').eq('id', id).maybeSingle(),
       supabase.from('member_custom_fields').select('*').order('sort_order'),
       supabase.from('memberships').select('*').eq('member_id', id).order('start_date', { ascending: false }),
-    ]).then(([o, m, f, h]) => {
+      supabase
+        .from('sales')
+        .select('id, receipt_number, created_at, sale_date, total, status, sale_items(description, quantity)')
+        .eq('member_id', id)
+        .order('created_at', { ascending: false }),
+      supabase.from('sale_balances').select('sale_id, balance').eq('member_id', id),
+    ]).then(([o, m, f, h, s, sb]) => {
+      const balances = new Map((sb.data ?? []).map((x) => [x.sale_id, Number(x.balance)]))
+      setSales(
+        (s.data ?? []).map((x) => {
+          return {
+            id: x.id,
+            receipt_number: x.receipt_number,
+            created_at: x.sale_date,
+            total: Number(x.total),
+            status: x.status,
+            items: (x.sale_items ?? []).map((i: { description: string; quantity: number }) => (i.quantity > 1 ? `${i.description} ×${i.quantity}` : i.description)).join(', '),
+            balance: balances.get(x.id) ?? 0,
+          }
+        }),
+      )
       setMember(o.data ? ({ ...o.data, balance: Number(o.data.balance) } as MemberOverview) : null)
       setExtra(m.data as typeof extra)
       setFields((f.data ?? []) as CustomField[])
       setHistory((h.data ?? []) as Membership[])
     })
-  }, [id])
+  }, [id, reload])
 
   if (member === undefined) return <Spinner />
   if (member === null) return <EmptyState>Socio no encontrado.</EmptyState>
@@ -59,9 +93,14 @@ export function MemberDetail() {
         title={member.full_name}
         subtitle={member.phone}
         actions={
-          <Link to={`/socios/${member.id}/editar`} className="btn-ghost">
-            <Icon name="edit" className="size-4" /> Editar datos
-          </Link>
+          <>
+            <Link to={`/socios/${member.id}/editar`} className="btn-ghost">
+              <Icon name="edit" className="size-4" /> Editar datos
+            </Link>
+            <Link to={`/vender?socio=${member.id}${member.last_plan_id ? `&plan=${member.last_plan_id}` : ''}`} className="btn-primary">
+              <Icon name="cart" className="size-4" /> {member.status === 'none' ? 'Cobrar plan' : 'Renovar'}
+            </Link>
+          </>
         }
       />
 
@@ -127,6 +166,30 @@ export function MemberDetail() {
           {extra?.notes && <p className="mt-4 rounded-xl border border-line p-3 text-sm whitespace-pre-wrap">{extra.notes}</p>}
         </Card>
 
+        <Card className="lg:col-span-2">
+          <h2 className="mb-3 text-lg font-semibold">Cobros</h2>
+          {sales.length === 0 ? (
+            <EmptyState>Sin cobros todavía.</EmptyState>
+          ) : (
+            <ul className="divide-y divide-line">
+              {sales.map((s) => (
+                <li key={s.id} className={`flex flex-wrap items-center gap-3 py-3 ${s.status === 'voided' ? 'opacity-60' : ''}`}>
+                  <Link to={`/ventas/${s.id}`} className="min-w-0 flex-1 hover:text-cyan">
+                    <p className={`font-semibold ${s.status === 'voided' ? 'line-through' : ''}`}>{s.items}</p>
+                    <p className="text-sm text-muted">N.° {s.receipt_number} · {formatDate(s.created_at)}</p>
+                  </Link>
+                  <span className="money">{formatMoney(s.total)}</span>
+                  {s.status === 'voided' && <Badge tone="danger">Anulada</Badge>}
+                  <PendingBalance amount={s.balance} />
+                  {s.balance > 0 && (
+                    <button type="button" className="btn-primary" onClick={() => setPaying(s)}>Abonar</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
         <Card>
           <h2 className="mb-3 text-lg font-semibold">Historial de membresías</h2>
           {history.length === 0 ? (
@@ -152,6 +215,17 @@ export function MemberDetail() {
           )}
         </Card>
       </div>
+      {paying && (
+        <PaymentModal
+          saleId={paying.id}
+          balance={paying.balance}
+          onClose={() => setPaying(null)}
+          onDone={() => {
+            setPaying(null)
+            setReload((r) => r + 1)
+          }}
+        />
+      )}
     </>
   )
 }

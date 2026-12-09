@@ -1,0 +1,324 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import { Icon } from '../components/Icon'
+import { Badge, Card, Field, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
+import { newKey, planDueDate, todayBogota } from '../lib/dates'
+import { formatDate, formatMoney } from '../lib/format'
+import { normalizeSearch, STATUS_LABEL, STATUS_TONE, type MemberOverview, type Plan } from '../lib/members'
+import { isManager } from '../lib/roles'
+import { rpcMessage, type PaymentMethod } from '../lib/sales'
+import { supabase } from '../lib/supabase'
+
+interface ItemDraft {
+  planId: string
+  periods: number
+}
+interface PaymentDraft {
+  methodId: string
+  amount: string
+}
+
+const digits = (v: string) => v.replace(/\D/g, '')
+
+export function Sell() {
+  const { profile } = useAuth()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const canDiscount = isManager(profile?.role)
+
+  const [members, setMembers] = useState<MemberOverview[] | null>(null)
+  const [plans, setPlans] = useState<Plan[]>([])
+  const [methods, setMethods] = useState<PaymentMethod[]>([])
+  const [memberId, setMemberId] = useState(params.get('socio') ?? '')
+  const [query, setQuery] = useState('')
+  const [items, setItems] = useState<ItemDraft[]>([])
+  const [discount, setDiscount] = useState('')
+  const [discountReason, setDiscountReason] = useState('')
+  const [payments, setPayments] = useState<PaymentDraft[]>([])
+  const [paymentsTouched, setPaymentsTouched] = useState(false)
+  const [notes, setNotes] = useState('')
+  const [key, setKey] = useState(newKey)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from('member_overview').select('*').order('full_name'),
+      supabase.from('plans').select('*').eq('active', true).order('sort_order'),
+      supabase.from('payment_methods').select('*').eq('active', true).order('sort_order'),
+    ]).then(([m, p, pm]) => {
+      setMembers((m.data ?? []).map((x) => ({ ...x, balance: Number(x.balance) })) as MemberOverview[])
+      const planList = (p.data ?? []).map((x) => ({ ...x, price: Number(x.price) })) as Plan[]
+      setPlans(planList)
+      const methodList = (pm.data ?? []) as PaymentMethod[]
+      setMethods(methodList)
+      const wanted = params.get('plan')
+      const initial = planList.find((x) => x.id === wanted) ?? planList.find((x) => x.name === 'Mensualidad sin asesoría') ?? planList[0]
+      if (initial) setItems([{ planId: initial.id, periods: 1 }])
+      const cash = methodList.find((x) => x.is_cash) ?? methodList[0]
+      if (cash) setPayments([{ methodId: cash.id, amount: '' }])
+    })
+  }, [params])
+
+  const member = members?.find((m) => m.id === memberId) ?? null
+
+  const subtotal = items.reduce((s, it) => s + (plans.find((p) => p.id === it.planId)?.price ?? 0) * it.periods, 0)
+  const discountN = Number(digits(discount)) || 0
+  const total = Math.max(subtotal - discountN, 0)
+  const paid = payments.reduce((s, p) => s + (Number(digits(p.amount)) || 0), 0)
+  const balance = total - paid
+
+  // Mientras no se toquen los pagos, el primer pago es por el total
+  useEffect(() => {
+    if (!paymentsTouched) setPayments((ps) => (ps.length ? [{ ...ps[0], amount: total ? String(total) : '' }, ...ps.slice(1)] : ps))
+  }, [total, paymentsTouched])
+
+  // Vista previa de fechas: misma regla que la base de datos
+  const preview = useMemo(() => {
+    if (!member) return []
+    const today = todayBogota()
+    let start = member.due_date && member.due_date > today ? member.due_date : today
+    const rows: { plan: string; start: string; due: string }[] = []
+    for (const it of items) {
+      const plan = plans.find((p) => p.id === it.planId)
+      if (!plan) continue
+      for (let i = 0; i < it.periods; i++) {
+        if (plan.duration_unit === 'days' && plan.duration_qty === 1) {
+          rows.push({ plan: plan.name, start: today, due: planDueDate(today, 'days', 1) })
+        } else {
+          const due = planDueDate(start, plan.duration_unit, plan.duration_qty)
+          rows.push({ plan: plan.name, start, due })
+          start = due
+        }
+      }
+    }
+    return rows
+  }, [member, items, plans])
+
+  const results = useMemo(() => {
+    if (!members || !query.trim()) return []
+    const q = normalizeSearch(query)
+    const d = digits(query)
+    return members
+      .filter((m) => normalizeSearch(`${m.full_name} ${m.document_number ?? ''}`).includes(q) || (d.length >= 3 && m.phone.includes(d)))
+      .slice(0, 8)
+  }, [members, query])
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    setError('')
+    if (!member) return setError('Escoge el socio.')
+    if (items.length === 0) return setError('Agrega al menos un plan.')
+    if (discountN > subtotal) return setError('El descuento no puede ser mayor que el valor.')
+    if (discountN > 0 && !discountReason.trim()) return setError('Escribe el motivo del descuento.')
+    const pays = payments.filter((p) => Number(digits(p.amount)) > 0).map((p) => ({ method_id: p.methodId, amount: Number(digits(p.amount)) }))
+    if (paid > total) return setError('Los pagos superan el total.')
+    if (pays.length === 0 && !confirm('No registraste ningún pago. Todo el valor quedará pendiente. ¿Continuar?')) return
+
+    setBusy(true)
+    const { data, error } = await supabase.rpc('create_sale', {
+      p_idempotency_key: key,
+      p_member_id: member.id,
+      p_items: items.map((i) => ({ plan_id: i.planId, periods: i.periods })),
+      p_payments: pays,
+      p_discount: discountN,
+      p_discount_reason: discountN > 0 ? discountReason.trim() : null,
+      p_notes: notes.trim(),
+    })
+    if (error) {
+      setBusy(false)
+      setError(rpcMessage(error))
+      return
+    }
+    setKey(newKey())
+    navigate(`/ventas/${data}`, { replace: true })
+  }
+
+  if (members === null) return <Spinner />
+
+  return (
+    <>
+      <PageHeader title="Vender" subtitle="Cobro de planes y renovaciones." />
+      <form onSubmit={submit} className="grid gap-5 lg:grid-cols-[1fr_24rem]">
+        <div className="space-y-5">
+          <Card>
+            <h2 className="mb-3 text-lg font-semibold">Socio</h2>
+            {member ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg font-semibold">{member.full_name}</p>
+                  <p className="text-sm text-muted">
+                    {member.phone}
+                    {member.due_date && ` · ${member.status === 'expired' ? 'venció' : 'vence'} ${formatDate(member.due_date)}`}
+                  </p>
+                </div>
+                <Badge tone={STATUS_TONE[member.status]}>{STATUS_LABEL[member.status]}</Badge>
+                <PendingBalance amount={member.balance} />
+                <button type="button" className="btn-ghost" onClick={() => { setMemberId(''); setQuery('') }}>Cambiar</button>
+              </div>
+            ) : (
+              <>
+                <input className="input text-lg" type="search" placeholder="Buscar por nombre, teléfono o documento" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+                <ul className="mt-2 divide-y divide-line">
+                  {results.map((m) => (
+                    <li key={m.id}>
+                      <button type="button" className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-violet/10" onClick={() => setMemberId(m.id)}>
+                        <span className="flex-1 font-medium">{m.full_name}</span>
+                        <span className="text-sm text-muted">{m.phone}</span>
+                        <Badge tone={STATUS_TONE[m.status]}>{STATUS_LABEL[m.status]}</Badge>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {query.trim() && results.length === 0 && <p className="mt-2 text-sm text-muted">No se encontró. Créalo primero en Socios → Nuevo socio.</p>}
+              </>
+            )}
+            {member && member.balance > 0 && (
+              <p className="mt-3 text-sm text-danger">Este socio tiene saldo pendiente de cobros anteriores. Puedes abonarlo desde su ficha.</p>
+            )}
+          </Card>
+
+          <Card>
+            <h2 className="mb-3 text-lg font-semibold">Planes</h2>
+            <div className="space-y-3">
+              {items.map((it, i) => {
+                const plan = plans.find((p) => p.id === it.planId)
+                return (
+                  <div key={i} className="flex flex-wrap items-end gap-3 rounded-xl border border-line p-3">
+                    <div className="min-w-56 flex-1">
+                      <Field label="Plan">
+                        <select className="input" value={it.planId} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, planId: e.target.value } : x)))}>
+                          {plans.map((p) => (
+                            <option key={p.id} value={p.id}>{p.name} · {formatMoney(p.price)}</option>
+                          ))}
+                        </select>
+                      </Field>
+                      {plan?.description && <p className="mt-1 text-xs text-warn">{plan.description}</p>}
+                    </div>
+                    <div>
+                      <span className="label">Periodos</span>
+                      <div className="flex items-center gap-1">
+                        <button type="button" className="btn-ghost size-11 p-0" aria-label="Menos" onClick={() => setItems(items.map((x, j) => (j === i ? { ...x, periods: Math.max(1, x.periods - 1) } : x)))}>−</button>
+                        <span className="money w-10 text-center text-lg">{it.periods}</span>
+                        <button type="button" className="btn-ghost size-11 p-0" aria-label="Más" onClick={() => setItems(items.map((x, j) => (j === i ? { ...x, periods: Math.min(24, x.periods + 1) } : x)))}>+</button>
+                      </div>
+                    </div>
+                    <p className="money min-w-24 pb-2.5 text-right text-lg">{formatMoney((plan?.price ?? 0) * it.periods)}</p>
+                    {items.length > 1 && (
+                      <button type="button" className="btn-ghost size-11 p-0" aria-label="Quitar plan" onClick={() => setItems(items.filter((_, j) => j !== i))}>
+                        <Icon name="x" className="size-4" />
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+            <button type="button" className="mt-3 text-sm text-cyan" onClick={() => plans[0] && setItems([...items, { planId: plans[0].id, periods: 1 }])}>
+              + Agregar otro plan
+            </button>
+            {preview.length > 0 && (
+              <div className="mt-4 rounded-xl bg-violet/10 p-3 text-sm">
+                {preview.map((r, i) => (
+                  <p key={i}>
+                    <span className="text-muted">{r.plan}:</span> desde {formatDate(r.start)} · vence <strong>{formatDate(r.due)}</strong>
+                  </p>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {canDiscount && (
+            <Card>
+              <h2 className="mb-3 text-lg font-semibold">Descuento</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Valor del descuento">
+                  <input className="input" inputMode="numeric" value={discount} onChange={(e) => setDiscount(digits(e.target.value))} placeholder="0" />
+                </Field>
+                <Field label="Motivo">
+                  <input className="input" value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} disabled={!discountN} />
+                </Field>
+              </div>
+            </Card>
+          )}
+        </div>
+
+        <div className="space-y-5">
+          <Card className="lg:sticky lg:top-6">
+            <h2 className="mb-3 text-lg font-semibold">Pago</h2>
+            <dl className="space-y-1 text-sm">
+              <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="money">{formatMoney(subtotal)}</dd></div>
+              {discountN > 0 && <div className="flex justify-between"><dt className="text-muted">Descuento</dt><dd className="money">−{formatMoney(discountN)}</dd></div>}
+              <div className="flex justify-between text-xl font-bold"><dt>Total</dt><dd className="money text-cyan">{formatMoney(total)}</dd></div>
+            </dl>
+
+            <div className="mt-4 space-y-3">
+              {payments.map((p, i) => (
+                <div key={i} className="flex gap-2">
+                  <select
+                    className="input w-36 shrink-0"
+                    value={p.methodId}
+                    aria-label="Método de pago"
+                    onChange={(e) => { setPaymentsTouched(true); setPayments(payments.map((x, j) => (j === i ? { ...x, methodId: e.target.value } : x))) }}
+                  >
+                    {methods.map((m) => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                  </select>
+                  <input
+                    className="input money"
+                    inputMode="numeric"
+                    aria-label="Valor"
+                    value={p.amount ? Number(p.amount).toLocaleString('es-CO') : ''}
+                    placeholder="0"
+                    onChange={(e) => { setPaymentsTouched(true); setPayments(payments.map((x, j) => (j === i ? { ...x, amount: digits(e.target.value) } : x))) }}
+                  />
+                  {payments.length > 1 && (
+                    <button type="button" className="btn-ghost size-11 shrink-0 p-0" aria-label="Quitar pago" onClick={() => { setPaymentsTouched(true); setPayments(payments.filter((_, j) => j !== i)) }}>
+                      <Icon name="x" className="size-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {methods.length > 1 && (
+                <button
+                  type="button"
+                  className="text-sm text-cyan"
+                  onClick={() => {
+                    setPaymentsTouched(true)
+                    const other = methods.find((m) => !payments.some((p) => p.methodId === m.id)) ?? methods[0]
+                    setPayments([...payments, { methodId: other.id, amount: balance > 0 ? String(balance) : '' }])
+                  }}
+                >
+                  + Dividir el pago
+                </button>
+              )}
+            </div>
+
+            <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
+              <span className="text-muted">{balance > 0 ? 'Queda pendiente' : balance < 0 ? 'Pagos de más' : 'Saldo'}</span>
+              <span className={`money text-lg font-bold ${balance > 0 || balance < 0 ? 'text-danger' : 'text-ok'}`}>{formatMoney(Math.abs(balance))}</span>
+            </div>
+            {balance > 0 && <p className="mt-1 text-xs text-muted">El socio puede entrenar con saldo pendiente. Quedará marcado en rojo.</p>}
+
+            <div className="mt-4">
+              <Field label="Nota (opcional)">
+                <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </Field>
+            </div>
+
+            {error && <div className="mt-4"><Notice kind="error">{error}</Notice></div>}
+            <button className="btn-primary mt-4 w-full text-lg" disabled={busy || !member || items.length === 0 || balance < 0}>
+              {busy ? 'Registrando…' : `Cobrar ${formatMoney(paid)}`}
+            </button>
+            {plans.length > 0 && items.some((it) => plans.find((p) => p.id === it.planId)?.duration_qty === 1 && plans.find((p) => p.id === it.planId)?.duration_unit === 'days') && (
+              <p className="mt-2 text-xs text-muted">El plan Día vale solo hoy.</p>
+            )}
+            <p className="mt-2 text-xs text-muted">Los planes por meses vencen el mismo día del mes siguiente.</p>
+          </Card>
+        </div>
+      </form>
+    </>
+  )
+}

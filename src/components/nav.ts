@@ -17,6 +17,7 @@ const MANAGERS: Role[] = ['owner', 'admin']
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Inicio', icon: 'home', roles: ALL },
   { to: '/socios', label: 'Socios', icon: 'users', roles: ALL },
+  { to: '/vender', label: 'Vender', icon: 'cart', roles: ALL },
   { to: '/planes', label: 'Planes', icon: 'tag', roles: ALL },
   { to: '/carga-inicial', label: 'Carga inicial', icon: 'receipt', roles: MANAGERS, needsInitialLoad: true },
   { to: '/usuarios', label: 'Usuarios', icon: 'userCog', roles: MANAGERS },

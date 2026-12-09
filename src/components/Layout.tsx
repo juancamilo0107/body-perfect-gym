@@ -68,12 +68,12 @@ export function Layout() {
   return (
     <div className="min-h-dvh lg:pl-72">
       {/* Panel fijo en pantallas anchas */}
-      <aside className="glass fixed inset-y-0 left-0 z-30 hidden w-72 rounded-none border-y-0 border-l-0 lg:block">
+      <aside className="no-print glass fixed inset-y-0 left-0 z-30 hidden w-72 rounded-none border-y-0 border-l-0 lg:block">
         <SidebarContent />
       </aside>
 
       {/* Barra superior en tablet vertical y celular */}
-      <header className="glass sticky top-0 z-20 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-3 py-2 lg:hidden">
+      <header className="no-print glass sticky top-0 z-20 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-3 py-2 lg:hidden">
         <button type="button" className="btn-ghost size-11 p-0" onClick={() => setOpen(true)} aria-label="Abrir menú">
           <Icon name="menu" />
         </button>

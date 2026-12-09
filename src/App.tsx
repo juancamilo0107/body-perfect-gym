@@ -13,6 +13,8 @@ import { MemberDetail } from './pages/MemberDetail'
 import { MemberForm } from './pages/MemberForm'
 import { Members } from './pages/Members'
 import { Plans } from './pages/Plans'
+import { Receipt } from './pages/Receipt'
+import { Sell } from './pages/Sell'
 import { SetPassword } from './pages/SetPassword'
 import { Settings } from './pages/Settings'
 import { Users } from './pages/Users'
@@ -49,6 +51,8 @@ function Gate() {
             <Route path="socios/nuevo" element={<MemberForm />} />
             <Route path="socios/:id" element={<MemberDetail />} />
             <Route path="socios/:id/editar" element={<MemberForm />} />
+            <Route path="vender" element={<Sell />} />
+            <Route path="ventas/:id" element={<Receipt />} />
             <Route path="planes" element={<Plans />} />
             <Route path="carga-inicial" element={<ManagersOnly><InitialLoad /></ManagersOnly>} />
             <Route path="usuarios" element={<ManagersOnly><Users /></ManagersOnly>} />

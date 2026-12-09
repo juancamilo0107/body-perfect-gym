@@ -103,3 +103,35 @@
 @utility money {
   @apply font-display tabular-nums;
 }
+
+/* ===== Impresión del comprobante ===== */
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .no-print,
+  aside,
+  header.glass {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .lg\:pl-72 {
+    padding-left: 0 !important;
+  }
+  .receipt {
+    background: #fff !important;
+    border: none !important;
+    backdrop-filter: none !important;
+    color: #000 !important;
+    max-width: 80mm !important;
+    padding: 0 !important;
+  }
+  .receipt * {
+    color: #000 !important;
+    border-color: #999 !important;
+  }
+}
