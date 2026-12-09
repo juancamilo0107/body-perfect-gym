@@ -15,6 +15,8 @@ export interface SaleRow {
   subtotal: number
   discount: number
   discount_reason: string | null
+  promotion_name: string | null
+  promotion_discount: number
   total: number
   notes: string
   status: 'active' | 'voided'

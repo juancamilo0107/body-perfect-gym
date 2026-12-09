@@ -25,6 +25,7 @@ export interface GymSettings {
   monthly_income_goal: number | null
   whatsapp_template: string
   initial_load_enabled: boolean
+  max_freeze_days: number
 }
 
 interface SettingsState {

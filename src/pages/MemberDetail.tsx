@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { FREEZE_REASONS, FreezeModal } from '../components/FreezeModal'
 import { PaymentModal } from '../components/PaymentModal'
-import { Badge, Card, EmptyState, PageHeader, PendingBalance, Spinner } from '../components/ui'
+import { Badge, Card, EmptyState, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
 import { formatDate, formatMoney } from '../lib/format'
 import { ageFrom, DOCUMENT_TYPES, STATUS_LABEL, STATUS_TONE, type CustomField, type MemberOverview } from '../lib/members'
 import { supabase } from '../lib/supabase'
@@ -44,6 +45,9 @@ export function MemberDetail() {
   const [sales, setSales] = useState<SaleSummary[]>([])
   const [paying, setPaying] = useState<SaleSummary | null>(null)
   const [reload, setReload] = useState(0)
+  const [freezes, setFreezes] = useState<{ id: string; start_date: string; end_date: string; days: number; reason_type: keyof typeof FREEZE_REASONS; notes: string }[]>([])
+  const [freezing, setFreezing] = useState(false)
+  const [msg, setMsg] = useState('')
 
   useEffect(() => {
     if (!id) return
@@ -58,7 +62,9 @@ export function MemberDetail() {
         .eq('member_id', id)
         .order('created_at', { ascending: false }),
       supabase.from('sale_balances').select('sale_id, balance').eq('member_id', id),
-    ]).then(([o, m, f, h, s, sb]) => {
+      supabase.from('member_freezes').select('*').eq('member_id', id).order('start_date', { ascending: false }),
+    ]).then(([o, m, f, h, s, sb, fz]) => {
+      setFreezes((fz.data ?? []) as typeof freezes)
       const balances = new Map((sb.data ?? []).map((x) => [x.sale_id, Number(x.balance)]))
       setSales(
         (s.data ?? []).map((x) => {
@@ -94,6 +100,9 @@ export function MemberDetail() {
         subtitle={member.phone}
         actions={
           <>
+            {(member.status === 'active' || member.status === 'frozen') && (
+              <button type="button" className="btn-ghost" onClick={() => setFreezing(true)}>Congelar</button>
+            )}
             <Link to={`/socios/${member.id}/editar`} className="btn-ghost">
               <Icon name="edit" className="size-4" /> Editar datos
             </Link>
@@ -104,11 +113,13 @@ export function MemberDetail() {
         }
       />
 
+      {msg && <div className="mb-4"><Notice kind="ok">{msg}</Notice></div>}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <p className="text-sm text-muted">Estado</p>
           <div className="mt-2"><Badge tone={STATUS_TONE[member.status]}>{STATUS_LABEL[member.status]}</Badge></div>
           {member.current_plan && <p className="mt-2 text-sm">{member.current_plan}</p>}
+          {member.frozen_until && <p className="mt-1 text-sm text-cyan">Congelado hasta el {formatDate(member.frozen_until)}</p>}
         </Card>
         <Card>
           <p className="text-sm text-muted">{member.status === 'expired' ? 'Venció' : 'Vence'}</p>
@@ -214,7 +225,32 @@ export function MemberDetail() {
             </ul>
           )}
         </Card>
+
+        {freezes.length > 0 && (
+          <Card>
+            <h2 className="mb-3 text-lg font-semibold">Congelamientos</h2>
+            <ul className="divide-y divide-line">
+              {freezes.map((f) => (
+                <li key={f.id} className="py-3">
+                  <p className="font-semibold">{f.days} días · {FREEZE_REASONS[f.reason_type]}</p>
+                  <p className="text-sm text-muted">{formatDate(f.start_date)} → {formatDate(f.end_date)}{f.notes && ` · ${f.notes}`}</p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
+      {freezing && (
+        <FreezeModal
+          member={member}
+          onClose={() => setFreezing(false)}
+          onDone={(text) => {
+            setFreezing(false)
+            setMsg(text)
+            setReload((r) => r + 1)
+          }}
+        />
+      )}
       {paying && (
         <PaymentModal
           saleId={paying.id}

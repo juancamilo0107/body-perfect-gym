@@ -6,6 +6,8 @@ import { Notice, Spinner } from './components/ui'
 import { isManager } from './lib/roles'
 import { SettingsProvider } from './lib/settings'
 import { Account } from './pages/Account'
+import { Authorizations } from './pages/Authorizations'
+import { Cash } from './pages/Cash'
 import { Expirations } from './pages/Expirations'
 import { Home } from './pages/Home'
 import { InitialLoad } from './pages/InitialLoad'
@@ -14,6 +16,8 @@ import { MemberDetail } from './pages/MemberDetail'
 import { MemberForm } from './pages/MemberForm'
 import { Members } from './pages/Members'
 import { Plans } from './pages/Plans'
+import { Promotions } from './pages/Promotions'
+import { Raffle } from './pages/Raffle'
 import { Receipt } from './pages/Receipt'
 import { Sell } from './pages/Sell'
 import { SetPassword } from './pages/SetPassword'
@@ -55,7 +59,11 @@ function Gate() {
             <Route path="vencimientos" element={<Expirations />} />
             <Route path="vender" element={<Sell />} />
             <Route path="ventas/:id" element={<Receipt />} />
+            <Route path="caja" element={<Cash />} />
             <Route path="planes" element={<Plans />} />
+            <Route path="autorizaciones" element={<ManagersOnly><Authorizations /></ManagersOnly>} />
+            <Route path="promociones" element={<ManagersOnly><Promotions /></ManagersOnly>} />
+            <Route path="rifa" element={<ManagersOnly><Raffle /></ManagersOnly>} />
             <Route path="carga-inicial" element={<ManagersOnly><InitialLoad /></ManagersOnly>} />
             <Route path="usuarios" element={<ManagersOnly><Users /></ManagersOnly>} />
             <Route path="configuracion" element={<ManagersOnly><Settings /></ManagersOnly>} />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { AuthorizeModal } from '../components/AuthorizeModal'
 import { Icon } from '../components/Icon'
 import { PaymentModal, VoidModal } from '../components/PaymentModal'
 import { Badge, EmptyState, Notice, Spinner } from '../components/ui'
@@ -31,6 +32,15 @@ export function Receipt() {
   const [data, setData] = useState<Data | null | undefined>(undefined)
   const [modal, setModal] = useState<'pay' | 'void' | { voidPayment: PaymentRow } | null>(null)
   const [msg, setMsg] = useState('')
+  const [pendingVoid, setPendingVoid] = useState<{ kind: 'sale' | 'payment'; id: string; reason: string; summary: string } | null>(null)
+  const manager = isManager(profile?.role)
+
+  async function runVoid(kind: 'sale' | 'payment', targetId: string, reason: string, authorizationId: string | null) {
+    const { error } = kind === 'sale'
+      ? await supabase.rpc('void_sale', { p_sale_id: targetId, p_reason: reason, p_authorization_id: authorizationId })
+      : await supabase.rpc('void_payment', { p_payment_id: targetId, p_reason: reason, p_authorization_id: authorizationId })
+    return error ? rpcMessage(error) : null
+  }
 
   const load = useCallback(async () => {
     if (!id) return
@@ -46,7 +56,7 @@ export function Receipt() {
     const ids = [...new Set([sale.cashier_id, sale.voided_by, ...payRows.map((p) => p.received_by)].filter(Boolean))]
     const { data: people } = await supabase.from('profiles').select('id, full_name').in('id', ids)
     setData({
-      sale: num(sale, ['subtotal', 'discount', 'total']) as SaleRow,
+      sale: num(sale, ['subtotal', 'discount', 'promotion_discount', 'total']) as SaleRow,
       items: (items.data ?? []).map((i) => num(i, ['unit_price', 'line_total'])) as SaleItemRow[],
       payments: payRows,
       member: member.data,
@@ -76,6 +86,7 @@ export function Receipt() {
     member ? `Socio: ${member.full_name}` : '',
     '',
     ...items.map((i) => `• ${i.description}${i.quantity > 1 ? ` x${i.quantity}` : ''}: ${formatMoney(i.line_total)}`),
+    sale.promotion_discount > 0 ? `Promoción ${sale.promotion_name}: −${formatMoney(sale.promotion_discount)}` : '',
     sale.discount > 0 ? `Descuento: −${formatMoney(sale.discount)}` : '',
     `Total: ${formatMoney(sale.total)}`,
     ...activePays.map((p) => `Pago ${p.method_name}: ${formatMoney(p.amount)}`),
@@ -105,7 +116,7 @@ export function Receipt() {
         {balance > 0 && (
           <button type="button" className="btn-primary" onClick={() => setModal('pay')}>Registrar abono</button>
         )}
-        {!voided && isManager(profile?.role) && (
+        {!voided && (
           <button type="button" className="btn-danger ml-auto" onClick={() => setModal('void')}>Anular venta</button>
         )}
       </div>
@@ -149,11 +160,14 @@ export function Receipt() {
         </section>
 
         <section className="space-y-1 border-b border-dashed border-line py-3 text-sm">
+          {(sale.discount > 0 || sale.promotion_discount > 0) && (
+            <div className="flex justify-between"><span className="text-muted">Subtotal</span><span className="money">{formatMoney(sale.subtotal)}</span></div>
+          )}
+          {sale.promotion_discount > 0 && (
+            <div className="flex justify-between"><span className="text-muted">Promoción ({sale.promotion_name})</span><span className="money">−{formatMoney(sale.promotion_discount)}</span></div>
+          )}
           {sale.discount > 0 && (
-            <>
-              <div className="flex justify-between"><span className="text-muted">Subtotal</span><span className="money">{formatMoney(sale.subtotal)}</span></div>
-              <div className="flex justify-between"><span className="text-muted">Descuento{sale.discount_reason ? ` (${sale.discount_reason})` : ''}</span><span className="money">−{formatMoney(sale.discount)}</span></div>
-            </>
+            <div className="flex justify-between"><span className="text-muted">Descuento{sale.discount_reason ? ` (${sale.discount_reason})` : ''}</span><span className="money">−{formatMoney(sale.discount)}</span></div>
           )}
           <div className="flex justify-between text-lg font-bold"><span>Total</span><span className="money">{formatMoney(sale.total)}</span></div>
         </section>
@@ -168,7 +182,7 @@ export function Receipt() {
               </span>
               <span className="flex items-center gap-2">
                 <span className="money">{formatMoney(p.amount)}</span>
-                {p.status === 'active' && !voided && isManager(profile?.role) && (
+                {p.status === 'active' && !voided && (
                   <button type="button" className="no-print text-xs text-danger" onClick={() => setModal({ voidPayment: p })}>Anular</button>
                 )}
               </span>
@@ -195,8 +209,13 @@ export function Receipt() {
           warning="La venta, sus pagos y las membresías que generó quedan sin efecto. Queda registrado quién la anuló."
           onClose={() => setModal(null)}
           onConfirm={async (reason) => {
-            const { error } = await supabase.rpc('void_sale', { p_sale_id: sale.id, p_reason: reason })
-            if (error) return rpcMessage(error)
+            if (!manager) {
+              setModal(null)
+              setPendingVoid({ kind: 'sale', id: sale.id, reason, summary: `Anular venta N.° ${sale.receipt_number} de ${member?.full_name ?? 'sin socio'} por ${formatMoney(sale.total)}` })
+              return null
+            }
+            const err = await runVoid('sale', sale.id, reason, null)
+            if (err) return err
             setModal(null)
             setMsg('Venta anulada.')
             load()
@@ -210,12 +229,38 @@ export function Receipt() {
           warning={`Se anula el pago de ${formatMoney(modal.voidPayment.amount)} (${modal.voidPayment.method_name}). El saldo de la venta vuelve a subir.`}
           onClose={() => setModal(null)}
           onConfirm={async (reason) => {
-            const { error } = await supabase.rpc('void_payment', { p_payment_id: modal.voidPayment.id, p_reason: reason })
-            if (error) return rpcMessage(error)
+            if (!manager) {
+              const pay = modal.voidPayment
+              setModal(null)
+              setPendingVoid({ kind: 'payment', id: pay.id, reason, summary: `Anular pago de ${formatMoney(pay.amount)} (${pay.method_name}) de la venta N.° ${sale.receipt_number}${member ? ` de ${member.full_name}` : ''}` })
+              return null
+            }
+            const err = await runVoid('payment', modal.voidPayment.id, reason, null)
+            if (err) return err
             setModal(null)
             setMsg('Pago anulado.')
             load()
             return null
+          }}
+        />
+      )}
+      {pendingVoid && (
+        <AuthorizeModal
+          action={pendingVoid.kind === 'sale' ? 'void_sale' : 'void_payment'}
+          payload={pendingVoid.kind === 'sale' ? { sale_id: pendingVoid.id } : { payment_id: pendingVoid.id }}
+          summary={pendingVoid.summary}
+          reason={pendingVoid.reason}
+          onClose={() => setPendingVoid(null)}
+          onApproved={async (authId) => {
+            const err = await runVoid(pendingVoid.kind, pendingVoid.id, pendingVoid.reason, authId)
+            setPendingVoid(null)
+            setMsg(err ?? (pendingVoid.kind === 'sale' ? 'Venta anulada.' : 'Pago anulado.'))
+            load()
+          }}
+          onExecuted={() => {
+            setPendingVoid(null)
+            setMsg(pendingVoid.kind === 'sale' ? 'El dueño aprobó: venta anulada.' : 'El dueño aprobó: pago anulado.')
+            load()
           }}
         />
       )}

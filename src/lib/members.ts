@@ -20,6 +20,7 @@ export interface MemberOverview {
   days_left: number | null
   balance: number
   last_plan_is_day?: boolean
+  frozen_until?: string | null
 }
 
 export const STATUS_LABEL: Record<MemberStatus, string> = {

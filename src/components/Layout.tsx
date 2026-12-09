@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ROLE_LABEL } from '../lib/roles'
@@ -7,9 +8,29 @@ import { Icon } from './Icon'
 import { Logo } from './Logo'
 import { NAV_ITEMS } from './nav'
 
+/** Solicitudes de autorización pendientes, en tiempo real. */
+function usePendingAuthorizations(enabled: boolean) {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    const load = () =>
+      supabase.from('authorizations').select('id', { count: 'exact', head: true }).eq('status', 'pending').then(({ count }) => setCount(count ?? 0))
+    load()
+    const channel = supabase
+      .channel(`pending-auth-${crypto.randomUUID()}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'authorizations' }, load)
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [enabled])
+  return count
+}
+
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { profile, signOut } = useAuth()
   const { settings } = useSettings()
+  const pending = usePendingAuthorizations(profile?.role === 'owner' || profile?.role === 'admin')
   const items = NAV_ITEMS.filter(
     (i) => profile && i.roles.includes(profile.role) && (!i.needsInitialLoad || settings?.initial_load_enabled),
   )
@@ -43,6 +64,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <>
                 <Icon name={item.icon} className={`size-5 ${isActive ? 'text-violet' : ''}`} />
                 {item.label}
+                {item.showPending && pending > 0 && (
+                  <span className="ml-auto grid min-w-6 place-items-center rounded-full bg-warn px-1.5 text-xs font-bold text-bg">{pending}</span>
+                )}
               </>
             )}
           </NavLink>

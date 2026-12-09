@@ -465,6 +465,24 @@ function MembersSettings({ settings }: { settings: GymSettings }) {
             {settings.initial_load_enabled ? 'Desactivar carga inicial' : 'Activar carga inicial'}
           </button>
         </div>
+        <div className="mt-5 border-t border-line pt-4">
+          <h3 className="font-semibold">Congelamientos</h3>
+          <p className="mb-2 text-sm text-muted">Máximo de días que se puede congelar una membresía cada vez.</p>
+          <div className="flex items-end gap-2">
+            <input
+              className="input money w-28"
+              inputMode="numeric"
+              defaultValue={settings.max_freeze_days}
+              aria-label="Máximo de días de congelamiento"
+              onBlur={(e) => {
+                const n = Number(e.target.value.replace(/\D/g, ''))
+                if (n >= 1 && n <= 365 && n !== settings.max_freeze_days) save({ max_freeze_days: n })
+                else e.target.value = String(settings.max_freeze_days)
+              }}
+            />
+            <span className="pb-2.5 text-sm text-muted">días</span>
+          </div>
+        </div>
         {msg && <div className="mt-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
       </Card>
 

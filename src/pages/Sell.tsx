@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { AuthorizeModal } from '../components/AuthorizeModal'
 import { Icon } from '../components/Icon'
 import { Badge, Card, Field, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
 import { newKey, planDueDate, todayBogota } from '../lib/dates'
 import { formatDate, formatMoney } from '../lib/format'
 import { normalizeSearch, STATUS_LABEL, STATUS_TONE, type MemberOverview, type Plan } from '../lib/members'
+import { useOpenSession } from '../lib/cash'
+import { promoDetail, toPromotion, type Promotion } from '../lib/promotions'
 import { isManager } from '../lib/roles'
 import { rpcMessage, type PaymentMethod } from '../lib/sales'
 import { supabase } from '../lib/supabase'
@@ -25,7 +28,8 @@ export function Sell() {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const canDiscount = isManager(profile?.role)
+  const manager = isManager(profile?.role)
+  const { session } = useOpenSession()
 
   const [members, setMembers] = useState<MemberOverview[] | null>(null)
   const [plans, setPlans] = useState<Plan[]>([])
@@ -38,6 +42,10 @@ export function Sell() {
   const [payments, setPayments] = useState<PaymentDraft[]>([])
   const [paymentsTouched, setPaymentsTouched] = useState(false)
   const [notes, setNotes] = useState('')
+  const [promos, setPromos] = useState<Promotion[]>([])
+  const [promoId, setPromoId] = useState('')
+  const [authId, setAuthId] = useState<string | null>(null)
+  const [authorizing, setAuthorizing] = useState(false)
   const [key, setKey] = useState(newKey)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -47,7 +55,9 @@ export function Sell() {
       supabase.from('member_overview').select('*').order('full_name'),
       supabase.from('plans').select('*').eq('active', true).order('sort_order'),
       supabase.from('payment_methods').select('*').eq('active', true).order('sort_order'),
-    ]).then(([m, p, pm]) => {
+      supabase.from('promotions').select('*').eq('active', true).lte('starts_on', todayBogota()).gte('ends_on', todayBogota()).order('name'),
+    ]).then(([m, p, pm, pr]) => {
+      setPromos((pr.data ?? []).map(toPromotion))
       setMembers((m.data ?? []).map((x) => ({ ...x, balance: Number(x.balance) })) as MemberOverview[])
       const planList = (p.data ?? []).map((x) => ({ ...x, price: Number(x.price) })) as Plan[]
       setPlans(planList)
@@ -65,7 +75,29 @@ export function Sell() {
 
   const subtotal = items.reduce((s, it) => s + (plans.find((p) => p.id === it.planId)?.price ?? 0) * it.periods, 0)
   const discountN = Number(digits(discount)) || 0
-  const total = Math.max(subtotal - discountN, 0)
+  const promo = promos.find((p) => p.id === promoId) ?? null
+  // Misma regla que create_sale en la base de datos
+  const promoDiscount = useMemo(() => {
+    if (!promo) return 0
+    let applicable = 0
+    let planDiff = 0
+    for (const it of items) {
+      const plan = plans.find((p) => p.id === it.planId)
+      if (!plan || (promo.plan_id && promo.plan_id !== plan.id)) continue
+      applicable += plan.price * it.periods
+      if (promo.kind === 'promo_plan' && promo.value < plan.price) planDiff += (plan.price - promo.value) * it.periods
+    }
+    if (promo.kind === 'percent') return Math.round((applicable * promo.value) / 100)
+    if (promo.kind === 'fixed') return Math.min(promo.value, applicable)
+    return planDiff
+  }, [promo, items, plans])
+  const promoApplies = !promo || items.some((it) => !promo.plan_id || promo.plan_id === it.planId)
+  const total = Math.max(subtotal - discountN - promoDiscount, 0)
+
+  // Si cambia el descuento o el socio, la autorización anterior ya no sirve
+  useEffect(() => {
+    setAuthId(null)
+  }, [discountN, memberId])
   const paid = payments.reduce((s, p) => s + (Number(digits(p.amount)) || 0), 0)
   const balance = total - paid
 
@@ -105,17 +137,24 @@ export function Sell() {
       .slice(0, 8)
   }, [members, query])
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
+  async function submit(e?: FormEvent, approvedId?: string) {
+    e?.preventDefault()
     if (busy) return
+    const auth = approvedId ?? authId
+    if (!session) return setError('No hay caja abierta. Abre la caja antes de cobrar.')
     setError('')
     if (!member) return setError('Escoge el socio.')
     if (items.length === 0) return setError('Agrega al menos un plan.')
-    if (discountN > subtotal) return setError('El descuento no puede ser mayor que el valor.')
+    if (discountN + promoDiscount > subtotal) return setError('Los descuentos no pueden ser mayores que el valor.')
+    if (!promoApplies) return setError('La promoción no aplica a los planes escogidos.')
     if (discountN > 0 && !discountReason.trim()) return setError('Escribe el motivo del descuento.')
     const pays = payments.filter((p) => Number(digits(p.amount)) > 0).map((p) => ({ method_id: p.methodId, amount: Number(digits(p.amount)) }))
     if (paid > total) return setError('Los pagos superan el total.')
-    if (pays.length === 0 && !confirm('No registraste ningún pago. Todo el valor quedará pendiente. ¿Continuar?')) return
+    if (pays.length === 0 && !approvedId && !confirm('No registraste ningún pago. Todo el valor quedará pendiente. ¿Continuar?')) return
+    if (discountN > 0 && !manager && !auth) {
+      setAuthorizing(true)
+      return
+    }
 
     setBusy(true)
     const { data, error } = await supabase.rpc('create_sale', {
@@ -126,6 +165,8 @@ export function Sell() {
       p_discount: discountN,
       p_discount_reason: discountN > 0 ? discountReason.trim() : null,
       p_notes: notes.trim(),
+      p_promotion_id: promo?.id ?? null,
+      p_authorization_id: discountN > 0 && !manager ? auth : null,
     })
     if (error) {
       setBusy(false)
@@ -141,6 +182,14 @@ export function Sell() {
   return (
     <>
       <PageHeader title="Vender" subtitle="Cobro de planes y renovaciones." />
+      {session === null && (
+        <div className="mb-5">
+          <Notice kind="error">
+            No hay caja abierta. Sin caja abierta no se puede cobrar.{' '}
+            <Link to="/caja" className="font-semibold underline">Abrir caja</Link>
+          </Notice>
+        </div>
+      )}
       <form onSubmit={submit} className="grid gap-5 lg:grid-cols-[1fr_24rem]">
         <div className="space-y-5">
           <Card>
@@ -229,19 +278,32 @@ export function Sell() {
             )}
           </Card>
 
-          {canDiscount && (
+          {promos.length > 0 && (
             <Card>
-              <h2 className="mb-3 text-lg font-semibold">Descuento</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Valor del descuento">
-                  <input className="input" inputMode="numeric" value={discount} onChange={(e) => setDiscount(digits(e.target.value))} placeholder="0" />
-                </Field>
-                <Field label="Motivo">
-                  <input className="input" value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} disabled={!discountN} />
-                </Field>
-              </div>
+              <h2 className="mb-3 text-lg font-semibold">Promoción</h2>
+              <select className="input" value={promoId} onChange={(e) => setPromoId(e.target.value)}>
+                <option value="">Sin promoción</option>
+                {promos.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name} · {promoDetail(p, plans.find((x) => x.id === p.plan_id)?.name)}</option>
+                ))}
+              </select>
+              {!promoApplies && <p className="mt-2 text-sm text-danger">Esta promoción no aplica a los planes escogidos.</p>}
             </Card>
           )}
+
+          <Card>
+            <h2 className="mb-1 text-lg font-semibold">Descuento</h2>
+            {!manager && <p className="mb-3 text-sm text-muted">Necesita autorización del dueño (PIN o aprobación a distancia).</p>}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Valor del descuento">
+                <input className="input" inputMode="numeric" value={discount} onChange={(e) => setDiscount(digits(e.target.value))} placeholder="0" />
+              </Field>
+              <Field label="Motivo">
+                <input className="input" value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} disabled={!discountN} />
+              </Field>
+            </div>
+            {authId && <p className="mt-2 text-sm text-ok">Descuento autorizado por el dueño.</p>}
+          </Card>
         </div>
 
         <div className="space-y-5">
@@ -249,6 +311,7 @@ export function Sell() {
             <h2 className="mb-3 text-lg font-semibold">Pago</h2>
             <dl className="space-y-1 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="money">{formatMoney(subtotal)}</dd></div>
+              {promoDiscount > 0 && <div className="flex justify-between"><dt className="text-muted">Promoción</dt><dd className="money">−{formatMoney(promoDiscount)}</dd></div>}
               {discountN > 0 && <div className="flex justify-between"><dt className="text-muted">Descuento</dt><dd className="money">−{formatMoney(discountN)}</dd></div>}
               <div className="flex justify-between text-xl font-bold"><dt>Total</dt><dd className="money text-cyan">{formatMoney(total)}</dd></div>
             </dl>
@@ -309,7 +372,7 @@ export function Sell() {
             </div>
 
             {error && <div className="mt-4"><Notice kind="error">{error}</Notice></div>}
-            <button className="btn-primary mt-4 w-full text-lg" disabled={busy || !member || items.length === 0 || balance < 0}>
+            <button className="btn-primary mt-4 w-full text-lg" disabled={busy || !session || !member || items.length === 0 || balance < 0}>
               {busy ? 'Registrando…' : `Cobrar ${formatMoney(paid)}`}
             </button>
             {plans.length > 0 && items.some((it) => plans.find((p) => p.id === it.planId)?.duration_qty === 1 && plans.find((p) => p.id === it.planId)?.duration_unit === 'days') && (
@@ -319,6 +382,21 @@ export function Sell() {
           </Card>
         </div>
       </form>
+      {authorizing && member && (
+        <AuthorizeModal
+          action="discount"
+          payload={{ member_id: member.id, amount: discountN }}
+          summary={`Descuento de ${formatMoney(discountN)} a ${member.full_name} (venta de ${formatMoney(subtotal)})`}
+          reason={discountReason.trim()}
+          onClose={() => setAuthorizing(false)}
+          onApproved={(id) => {
+            setAuthorizing(false)
+            setAuthId(id)
+            submit(undefined, id)
+          }}
+          onExecuted={() => setAuthorizing(false)}
+        />
+      )}
     </>
   )
 }
