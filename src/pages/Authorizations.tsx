@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase'
 
 const STATUS_TONE: Record<AuthorizationRow['status'], BadgeTone> = {
   pending: 'warn',
-  approved: 'cyan',
+  approved: 'accent',
   rejected: 'danger',
   used: 'ok',
   cancelled: 'muted',
@@ -71,7 +71,7 @@ export function Authorizations() {
                 {pending.map((r) => (
                   <li key={r.id} className="rounded-xl border border-warn/40 bg-warn/5 p-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="violet">{ACTION_LABEL[r.action]}</Badge>
+                      <Badge tone="brand">{ACTION_LABEL[r.action]}</Badge>
                       <span className="text-sm text-muted">{names[r.requested_by] ?? '—'} · {formatDateTime(r.created_at)}</span>
                     </div>
                     <p className="mt-2 font-semibold">{r.summary}</p>

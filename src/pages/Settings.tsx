@@ -35,7 +35,7 @@ export function Settings() {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`btn shrink-0 border ${tab === t.id ? 'border-violet/70 bg-violet/15 text-ink' : 'border-line bg-card/60 text-muted'}`}
+            className={`btn shrink-0 border ${tab === t.id ? 'border-brand/70 bg-brand/15 text-ink' : 'border-line bg-card/60 text-muted'}`}
           >
             {t.label}
           </button>
@@ -160,7 +160,7 @@ function HoursForm({ settings }: { settings: GymSettings }) {
             <div className="flex flex-wrap items-center gap-3">
               <input className="input max-w-xs flex-1" value={d.day} onChange={(e) => update(i, (x) => { x.day = e.target.value })} aria-label="Días" />
               <label className="flex min-h-11 items-center gap-2 text-sm">
-                <input type="checkbox" className="size-5 accent-[#7C5CFF]" checked={d.closed} onChange={(e) => update(i, (x) => { x.closed = e.target.checked })} />
+                <input type="checkbox" className="size-5 accent-[#F7941D]" checked={d.closed} onChange={(e) => update(i, (x) => { x.closed = e.target.checked })} />
                 Cerrado
               </label>
               <button type="button" className="btn-ghost ml-auto" onClick={() => setDays(days.filter((_, j) => j !== i))} aria-label={`Quitar ${d.day}`}>
@@ -179,7 +179,7 @@ function HoursForm({ settings }: { settings: GymSettings }) {
                     </button>
                   </div>
                 ))}
-                <button type="button" className="text-sm text-cyan" onClick={() => update(i, (x) => { x.ranges.push({ from: '08:00', to: '12:00' }) })}>
+                <button type="button" className="text-sm text-accent" onClick={() => update(i, (x) => { x.ranges.push({ from: '08:00', to: '12:00' }) })}>
                   + Agregar franja
                 </button>
               </div>
@@ -258,7 +258,7 @@ function TemplateForm({ settings }: { settings: GymSettings }) {
           <p className="mt-3 mb-2 text-sm text-muted">Toca una variable para agregarla:</p>
           <div className="flex flex-wrap gap-2">
             {VARIABLES.map((v) => (
-              <button key={v} type="button" className="btn-ghost min-h-10 px-3 text-sm text-cyan" onClick={() => setText(text + v)}>{v}</button>
+              <button key={v} type="button" className="btn-ghost min-h-10 px-3 text-sm text-accent" onClick={() => setText(text + v)}>{v}</button>
             ))}
           </div>
           <SaveBar busy={busy} msg={msg} />

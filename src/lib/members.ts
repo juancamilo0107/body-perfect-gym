@@ -37,7 +37,7 @@ export const STATUS_LABEL: Record<MemberStatus, string> = {
 export const STATUS_TONE: Record<MemberStatus, BadgeTone> = {
   active: 'ok',
   expired: 'danger',
-  frozen: 'cyan',
+  frozen: 'accent',
   none: 'muted',
 }
 

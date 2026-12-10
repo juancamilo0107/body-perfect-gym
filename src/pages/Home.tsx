@@ -73,7 +73,7 @@ export function Home() {
         <Link to="/productos" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-danger/50 bg-danger/10 px-4 py-3 text-sm hover:bg-danger/15">
           <span className="font-semibold text-danger">Stock bajo</span>
           <span className="min-w-0 flex-1">{lowStock.map((p) => `${p.name} (${p.stock})`).join(' · ')}</span>
-          <span className="text-cyan">Ver productos →</span>
+          <span className="text-accent">Ver productos →</span>
         </Link>
       )}
 
@@ -81,7 +81,7 @@ export function Home() {
         <Link to="/entrenadores" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-danger/50 bg-danger/10 px-4 py-3 text-sm hover:bg-danger/15">
           <span className="font-semibold text-danger">Turnos por revisar</span>
           <span className="min-w-0 flex-1">{reviewShifts} {reviewShifts === 1 ? 'turno de entrenador pasó' : 'turnos de entrenadores pasaron'} de 12 horas.</span>
-          <span className="text-cyan">Revisar →</span>
+          <span className="text-accent">Revisar →</span>
         </Link>
       )}
 
@@ -89,7 +89,7 @@ export function Home() {
       <section className="mb-6">
         <div className="mb-3 flex items-end justify-between gap-3">
           <h2 className="text-xl font-semibold">Próximos a vencer</h2>
-          <Link to="/vencimientos" className="text-sm text-cyan">Ver todos →</Link>
+          <Link to="/vencimientos" className="text-sm text-accent">Ver todos →</Link>
         </div>
         {!data ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -109,7 +109,7 @@ export function Home() {
                 <DueMemberCard key={m.id} member={m} reminded={data.reminded.has(`${m.id}|${m.due_date}`)} onWhatsApp={() => whatsapp(m)} />
               ))}
               {expired.length > 6 && (
-                <Link to="/vencimientos" className="block py-2 text-center text-sm text-cyan">Ver {expired.length - 6} más →</Link>
+                <Link to="/vencimientos" className="block py-2 text-center text-sm text-accent">Ver {expired.length - 6} más →</Link>
               )}
             </DueColumn>
           </div>
@@ -148,7 +148,7 @@ export function Home() {
             money
             valueClass={stats && stats.pending_total > 0 ? 'text-danger' : ''}
             trend={stats?.pending_trend}
-            color="#FFC857"
+            color="#F2DC4B"
             hint={stats ? `${stats.pending_members} ${stats.pending_members === 1 ? 'usuario' : 'usuarios'} con saldo` : ''}
             to="/usuarios?filtro=saldo"
           />

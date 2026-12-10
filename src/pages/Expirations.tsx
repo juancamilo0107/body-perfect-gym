@@ -66,7 +66,7 @@ export function Expirations() {
             key={f.id}
             type="button"
             onClick={() => setFilter(f.id)}
-            className={`btn shrink-0 border ${filter === f.id ? 'border-violet/70 bg-violet/15 text-ink' : 'border-line bg-card/60 text-muted'}`}
+            className={`btn shrink-0 border ${filter === f.id ? 'border-brand/70 bg-brand/15 text-ink' : 'border-line bg-card/60 text-muted'}`}
           >
             {f.label}
           </button>
@@ -84,11 +84,11 @@ export function Expirations() {
             <Field label="Buscar"><input className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre o teléfono" /></Field>
           </div>
           <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" className="size-5 accent-[#7C5CFF]" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} />
+            <input type="checkbox" className="size-5 accent-[#F7941D]" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} />
             Solo con saldo pendiente
           </label>
           <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" className="size-5 accent-[#7C5CFF]" checked={hideReminded} onChange={(e) => setHideReminded(e.target.checked)} />
+            <input type="checkbox" className="size-5 accent-[#F7941D]" checked={hideReminded} onChange={(e) => setHideReminded(e.target.checked)} />
             Ocultar ya recordados
           </label>
         </div>

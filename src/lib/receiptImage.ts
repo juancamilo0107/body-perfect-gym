@@ -14,7 +14,7 @@ const PAD = 36
 const SCALE = 2
 const INK = '#14121f'
 const MUTED = '#6b6880'
-const VIOLET = '#7C5CFF'
+const VIOLET = '#D9780A'
 
 const font = (size: number, weight = 500, display = false) =>
   `${weight} ${size}px ${display ? "'Chakra Petch'" : "'Manrope'"}, system-ui, sans-serif`

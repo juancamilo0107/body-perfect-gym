@@ -101,7 +101,7 @@ export function AuthorizeModal({ action, payload, summary, reason: givenReason, 
 
   return (
     <Modal title="Autorización del dueño" open onClose={requestId ? cancelRequest : onClose}>
-      <p className="mb-4 rounded-xl bg-violet/10 p-3 text-sm">{summary}</p>
+      <p className="mb-4 rounded-xl bg-brand/10 p-3 text-sm">{summary}</p>
 
       {requestId ? (
         <div className="space-y-4">

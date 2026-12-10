@@ -220,7 +220,7 @@ export function History() {
         <div className="mb-4 grid gap-3 sm:grid-cols-3">
           <Card><p className="text-sm text-muted">Registros</p><p className="money text-2xl font-bold">{filtered.length}</p></Card>
           <Card><p className="text-sm text-muted">Total vendido</p><p className="money text-2xl font-bold">{formatMoney(totalSold)}</p></Card>
-          <Card><p className="text-sm text-muted">Total recibido</p><p className="money text-2xl font-bold text-cyan">{formatMoney(totalPaid)}</p></Card>
+          <Card><p className="text-sm text-muted">Total recibido</p><p className="money text-2xl font-bold text-accent">{formatMoney(totalPaid)}</p></Card>
         </div>
       )}
 
@@ -239,7 +239,7 @@ export function History() {
                 const voided = r.status === 'voided'
                 return (
                   <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
-                    <Link to={`/ventas/${r.id}`} className="min-w-0 flex-1 rounded-lg hover:bg-violet/10">
+                    <Link to={`/ventas/${r.id}`} className="min-w-0 flex-1 rounded-lg hover:bg-brand/10">
                       <p className={`font-semibold ${voided ? 'line-through opacity-60' : ''}`}>
                         N.° {r.receipt_number} · {r.member?.full_name ?? 'Sin usuario'}
                       </p>

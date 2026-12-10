@@ -142,7 +142,7 @@ export function Expenses() {
                     <span className="money">{formatMoney(v)}</span>
                   </div>
                   <div className="mt-1 h-2 overflow-hidden rounded-full bg-line">
-                    <div className="h-full rounded-full bg-gradient-to-r from-violet to-cyan" style={{ width: `${Math.max(3, (v / monthTotal) * 100)}%` }} />
+                    <div className="h-full rounded-full bg-gradient-to-r from-brand to-accent" style={{ width: `${Math.max(3, (v / monthTotal) * 100)}%` }} />
                   </div>
                 </li>
               ))}

@@ -55,14 +55,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             className={({ isActive }) =>
               `flex min-h-11 items-center gap-3 rounded-xl border px-3 font-medium transition ${
                 isActive
-                  ? 'border-violet/70 bg-violet/15 text-ink shadow-[0_0_18px_rgb(124_92_255/0.35)]'
+                  ? 'border-brand/70 bg-brand/15 text-ink shadow-[0_0_18px_rgb(247_148_29/0.35)]'
                   : 'border-transparent text-muted hover:translate-x-[3px] hover:text-ink'
               }`
             }
           >
             {({ isActive }) => (
               <>
-                <Icon name={item.icon} className={`size-5 ${isActive ? 'text-violet' : ''}`} />
+                <Icon name={item.icon} className={`size-5 ${isActive ? 'text-brand' : ''}`} />
                 {item.label}
                 {item.showPending && pending > 0 && (
                   <span className="ml-auto grid min-w-6 place-items-center rounded-full bg-warn px-1.5 text-xs font-bold text-bg">{pending}</span>
@@ -110,7 +110,7 @@ export function Layout() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <aside
             className="glass absolute inset-y-0 left-0 w-[min(20rem,85vw)] rounded-none rounded-r-2xl border-l-0"
-            style={{ background: 'rgb(16 16 33 / 0.97)' }}
+            style={{ background: 'rgb(22 19 15 / 0.97)' }}
           >
             <button
               type="button"

@@ -58,7 +58,7 @@ export function Login() {
           <button className="btn-primary w-full" disabled={busy}>
             {busy ? 'Entrando…' : 'Entrar'}
           </button>
-          <button type="button" className="w-full py-2 text-sm text-muted hover:text-cyan" onClick={() => setForgotOpen(true)}>
+          <button type="button" className="w-full py-2 text-sm text-muted hover:text-accent" onClick={() => setForgotOpen(true)}>
             ¿Olvidaste tu contraseña?
           </button>
         </form>

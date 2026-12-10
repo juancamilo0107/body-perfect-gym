@@ -91,7 +91,7 @@ export function FreezeModal({ member, onClose, onDone }: { member: { id: string;
           <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
         {member.due_date && daysN > 0 && (
-          <p className="rounded-xl bg-violet/10 p-3 text-sm">
+          <p className="rounded-xl bg-brand/10 p-3 text-sm">
             El vencimiento pasa de {formatDate(member.due_date)} a <strong>{formatDate(addDays(member.due_date, daysN))}</strong>.
           </p>
         )}

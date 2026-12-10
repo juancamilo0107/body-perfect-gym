@@ -66,7 +66,7 @@ export function Members() {
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
-              className={`btn shrink-0 border ${filter === f.id ? 'border-violet/70 bg-violet/15 text-ink' : 'border-line bg-card/60 text-muted'}`}
+              className={`btn shrink-0 border ${filter === f.id ? 'border-brand/70 bg-brand/15 text-ink' : 'border-line bg-card/60 text-muted'}`}
             >
               {f.label}
             </button>
@@ -82,7 +82,7 @@ export function Members() {
           <ul className="divide-y divide-line">
             {shown.map((m) => (
               <li key={m.id}>
-                <Link to={`/usuarios/${m.id}`} className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 rounded-xl px-3 py-3 transition hover:bg-violet/5">
+                <Link to={`/usuarios/${m.id}`} className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 rounded-xl px-3 py-3 transition hover:bg-brand/5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{m.full_name}</p>
                     <p className="text-sm text-muted">
@@ -91,8 +91,8 @@ export function Members() {
                     </p>
                   </div>
                   <PendingBalance amount={m.balance} />
-                  {m.starts_on && <Badge tone="cyan">Empieza {formatDate(m.starts_on)}</Badge>}
-                  {m.entries_left != null && <Badge tone="violet">{m.entries_left} entradas</Badge>}
+                  {m.starts_on && <Badge tone="accent">Empieza {formatDate(m.starts_on)}</Badge>}
+                  {m.entries_left != null && <Badge tone="brand">{m.entries_left} entradas</Badge>}
                   {m.due_date && (
                     <span className={`text-sm ${m.status === 'expired' ? 'text-danger' : 'text-muted'}`}>
                       {m.status === 'expired' ? 'Venció' : 'Vence'} {formatDate(m.due_date)}

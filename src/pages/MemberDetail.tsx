@@ -183,10 +183,10 @@ export function MemberDetail() {
           <p className="text-sm text-muted">Estado</p>
           <div className="mt-2"><Badge tone={STATUS_TONE[member.status]}>{STATUS_LABEL[member.status]}</Badge></div>
           {member.current_plan && <p className="mt-2 text-sm">{member.current_plan}</p>}
-          {member.frozen_until && <p className="mt-1 text-sm text-cyan">Congelado hasta el {formatDate(member.frozen_until)}</p>}
-          {member.starts_on && <p className="mt-1 text-sm text-cyan">Pagó por adelantado: arranca el {formatDate(member.starts_on)}</p>}
+          {member.frozen_until && <p className="mt-1 text-sm text-accent">Congelado hasta el {formatDate(member.frozen_until)}</p>}
+          {member.starts_on && <p className="mt-1 text-sm text-accent">Pagó por adelantado: arranca el {formatDate(member.starts_on)}</p>}
           {member.entries_left !== null && member.entries_left !== undefined && (
-            <p className="mt-1 text-sm">Tiquetera: <span className="font-bold text-cyan">{member.entries_left}</span> {member.entries_left === 1 ? 'entrada' : 'entradas'} disponibles</p>
+            <p className="mt-1 text-sm">Tiquetera: <span className="font-bold text-accent">{member.entries_left}</span> {member.entries_left === 1 ? 'entrada' : 'entradas'} disponibles</p>
           )}
           {hasMonthly && <p className="mt-1 text-xs text-muted">Amigo gratis de este mes: {guestUsed ? `usado (${guestUsed.guest_name})` : 'disponible'}</p>}
         </Card>
@@ -214,7 +214,7 @@ export function MemberDetail() {
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted">Teléfono</dt>
             <dd>
-              <a className="text-cyan" href={`tel:${member.phone}`}>{member.phone}</a>
+              <a className="text-accent" href={`tel:${member.phone}`}>{member.phone}</a>
             </dd>
             {member.document_number && (
               <>
@@ -233,7 +233,7 @@ export function MemberDetail() {
             {(member.guardian_name || member.guardian_phone) && (
               <>
                 <dt className="text-muted">Acudiente</dt>
-                <dd>{member.guardian_name} {member.guardian_phone && <a className="text-cyan" href={`tel:${member.guardian_phone}`}>{member.guardian_phone}</a>}</dd>
+                <dd>{member.guardian_name} {member.guardian_phone && <a className="text-accent" href={`tel:${member.guardian_phone}`}>{member.guardian_phone}</a>}</dd>
               </>
             )}
             {customShown.map((f) => (
@@ -254,7 +254,7 @@ export function MemberDetail() {
             <ul className="divide-y divide-line">
               {sales.map((s) => (
                 <li key={s.id} className={`flex flex-wrap items-center gap-3 py-3 ${s.status === 'voided' ? 'opacity-60' : ''}`}>
-                  <Link to={`/ventas/${s.id}`} className="min-w-0 flex-1 hover:text-cyan">
+                  <Link to={`/ventas/${s.id}`} className="min-w-0 flex-1 hover:text-accent">
                     <p className={`font-semibold ${s.status === 'voided' ? 'line-through' : ''}`}>{s.items}</p>
                     <p className="text-sm text-muted">N.° {s.receipt_number} · {formatDate(s.created_at)}</p>
                   </Link>
@@ -281,7 +281,7 @@ export function MemberDetail() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className={`font-semibold ${h.status === 'voided' ? 'line-through' : ''}`}>{h.plan_name}</p>
                     <div className="flex gap-2">
-                      <Badge tone={h.source === 'sale' ? 'violet' : 'cyan'}>{SOURCE_LABEL[h.source]}</Badge>
+                      <Badge tone={h.source === 'sale' ? 'brand' : 'accent'}>{SOURCE_LABEL[h.source]}</Badge>
                       {h.status === 'voided' && <Badge tone="danger">Anulada</Badge>}
                     </div>
                   </div>
@@ -320,7 +320,7 @@ export function MemberDetail() {
                 <li key={g.id} className={`flex flex-wrap items-center gap-3 py-2 ${g.status === 'voided' ? 'opacity-60' : ''}`}>
                   <div className="min-w-0 flex-1">
                     <p className={`font-semibold ${g.status === 'voided' ? 'line-through' : ''}`}>{g.guest_name}</p>
-                    <p className="text-sm text-muted"><a className="text-cyan" href={`tel:${g.guest_phone}`}>{g.guest_phone}</a> · {formatDate(g.used_on)}</p>
+                    <p className="text-sm text-muted"><a className="text-accent" href={`tel:${g.guest_phone}`}>{g.guest_phone}</a> · {formatDate(g.used_on)}</p>
                   </div>
                   {g.status === 'voided' && <Badge tone="danger">Anulado</Badge>}
                   {manager && g.status === 'active' && (

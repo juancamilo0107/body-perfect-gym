@@ -77,7 +77,7 @@ export function Raffle() {
         {current ? (
           <>
             <p className="mt-3 text-sm text-muted">Ganador</p>
-            <Link to={`/usuarios/${current.winner_member_id}`} className="font-display block text-3xl font-bold text-cyan hover:underline">{current.winner_name}</Link>
+            <Link to={`/usuarios/${current.winner_member_id}`} className="font-display block text-3xl font-bold text-accent hover:underline">{current.winner_name}</Link>
             <p className="mt-1 text-sm text-muted">Entre {current.participants} usuarios activos · {formatDateTime(current.drawn_at)}</p>
             <div className="mt-4">
               {current.prize_membership_id ? (
@@ -103,7 +103,7 @@ export function Raffle() {
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold capitalize">{monthLabel(r.raffle_month)}</p>
                   <p className="text-sm text-muted">
-                    <Link to={`/usuarios/${r.winner_member_id}`} className="text-cyan">{r.winner_name}</Link> · {r.participants} participantes · rifó {names[r.drawn_by] ?? '—'} · {formatDateTime(r.drawn_at)}
+                    <Link to={`/usuarios/${r.winner_member_id}`} className="text-accent">{r.winner_name}</Link> · {r.participants} participantes · rifó {names[r.drawn_by] ?? '—'} · {formatDateTime(r.drawn_at)}
                   </p>
                 </div>
                 <Badge tone={r.prize_membership_id ? 'ok' : 'warn'}>{r.prize_membership_id ? 'Premio registrado' : 'Premio pendiente'}</Badge>

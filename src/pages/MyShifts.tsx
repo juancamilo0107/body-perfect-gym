@@ -41,7 +41,7 @@ export function MyShifts() {
             <h2 className="min-w-56 text-center text-lg font-semibold">{fortnightLabel(period)}</h2>
             <button type="button" className="btn-ghost size-11 p-0" aria-label="Quincena siguiente" disabled={nextFortnight(period) > todayBogota()} onClick={() => setPeriod(nextFortnight(period))}>›</button>
           </div>
-          <p className="text-right"><span className="text-sm text-muted">Total </span><span className="money text-2xl font-bold text-cyan">{formatHours(total)}</span></p>
+          <p className="text-right"><span className="text-sm text-muted">Total </span><span className="money text-2xl font-bold text-accent">{formatHours(total)}</span></p>
         </div>
         {shifts === null ? (
           <Spinner />

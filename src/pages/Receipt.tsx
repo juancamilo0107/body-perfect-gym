@@ -147,7 +147,7 @@ export function Receipt() {
     balance > 0
       ? { kind: 'row', left: 'Saldo pendiente', right: formatMoney(balance), bold: true, color: '#dc2626' }
       : { kind: 'row', left: 'Saldo', right: formatMoney(0), bold: true },
-    ...(lastDue ? [{ kind: 'gap' as const }, { kind: 'center' as const, text: `Vence: ${formatDate(lastDue)}`, bold: true, color: '#7C5CFF' }] : []),
+    ...(lastDue ? [{ kind: 'gap' as const }, { kind: 'center' as const, text: `Vence: ${formatDate(lastDue)}`, bold: true, color: '#F7941D' }] : []),
     { kind: 'rule' },
     { kind: 'center', text: 'Comprobante interno. No es factura.', muted: true },
   ]

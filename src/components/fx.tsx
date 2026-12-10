@@ -64,7 +64,7 @@ export function EffectsToggle() {
           aria-checked={on}
           aria-label="Efectos visuales"
           onClick={() => setOn(!on)}
-          className={`relative h-8 w-14 shrink-0 rounded-full border transition-colors ${on ? 'border-violet bg-violet/80' : 'border-line bg-bg'}`}
+          className={`relative h-8 w-14 shrink-0 rounded-full border transition-colors ${on ? 'border-brand bg-brand/80' : 'border-line bg-bg'}`}
         >
           <span className={`absolute top-1 left-1 size-5.5 rounded-full bg-white shadow transition-transform duration-200 ${on ? 'translate-x-6' : ''}`} />
         </button>

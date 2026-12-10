@@ -28,9 +28,9 @@ export function Promotions() {
   const today = todayBogota()
   const planNames = (ids: string[]) => (ids.length ? ids.map((id) => plans.find((p) => p.id === id)?.name).filter(Boolean).join(', ') : 'todos los planes')
 
-  const state = (p: Promotion): { label: string; tone: 'ok' | 'muted' | 'cyan' } => {
+  const state = (p: Promotion): { label: string; tone: 'ok' | 'muted' | 'accent' } => {
     if (!p.active) return { label: 'Inactiva', tone: 'muted' }
-    if (today < p.starts_on) return { label: 'Programada', tone: 'cyan' }
+    if (today < p.starts_on) return { label: 'Programada', tone: 'accent' }
     if (today > p.ends_on) return { label: 'Terminada', tone: 'muted' }
     if (p.max_uses != null && p.uses >= p.max_uses) return { label: 'Sin cupos', tone: 'muted' }
     return { label: 'Vigente', tone: 'ok' }
@@ -133,10 +133,10 @@ function PromoForm({ promo, plans, onClose, onSaved }: { promo: Promotion | null
           <span className="label">{kind === 'promo_plan' ? 'Planes con el precio especial' : 'Planes'}</span>
           <div className="grid gap-1 sm:grid-cols-2">
             {plans.filter((p) => p.active || planIds.includes(p.id)).map((p) => (
-              <label key={p.id} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-violet/10">
+              <label key={p.id} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-brand/10">
                 <input
                   type="checkbox"
-                  className="size-5 accent-violet"
+                  className="size-5 accent-brand"
                   checked={planIds.includes(p.id)}
                   onChange={(e) => setPlanIds(e.target.checked ? [...planIds, p.id] : planIds.filter((x) => x !== p.id))}
                 />
@@ -154,7 +154,7 @@ function PromoForm({ promo, plans, onClose, onSaved }: { promo: Promotion | null
           <Field label="Hasta"><input type="date" className="input" value={ends} onChange={(e) => setEnds(e.target.value)} /></Field>
         </div>
         <label className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" className="size-5 accent-violet" checked={active} onChange={(e) => setActive(e.target.checked)} />
+          <input type="checkbox" className="size-5 accent-brand" checked={active} onChange={(e) => setActive(e.target.checked)} />
           Activa
         </label>
         {error && <Notice kind="error">{error}</Notice>}

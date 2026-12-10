@@ -26,7 +26,7 @@ function Progress({ value, goal }: { value: number; goal: number | null }) {
   return (
     <div className="flex min-w-28 items-center gap-2">
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
-        <div className={`h-full rounded-full ${pct >= 100 ? 'bg-ok' : 'bg-gradient-to-r from-violet to-cyan'}`} style={{ width: `${Math.min(100, Math.max(2, pct))}%` }} />
+        <div className={`h-full rounded-full ${pct >= 100 ? 'bg-ok' : 'bg-gradient-to-r from-brand to-accent'}`} style={{ width: `${Math.min(100, Math.max(2, pct))}%` }} />
       </div>
       <span className={`w-11 text-right text-xs font-semibold ${pct >= 100 ? 'text-ok' : 'text-muted'}`}>{pct}%</span>
     </div>
@@ -121,7 +121,7 @@ export function Reports() {
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'Ingresos', value: summary?.income, tone: 'text-cyan', hint: 'Pagos y abonos recibidos' },
+          { label: 'Ingresos', value: summary?.income, tone: 'text-accent', hint: 'Pagos y abonos recibidos' },
           { label: 'Costo de productos', value: summary?.cogs, tone: 'text-text', hint: summary ? `Ventas de productos ${formatMoney(summary.product_sales)}` : '' },
           { label: 'Gastos', value: summary?.expenses, tone: 'text-danger', hint: 'Incluye nómina confirmada' },
           { label: 'Ganancia neta', value: summary?.profit, tone: summary && summary.profit < 0 ? 'text-danger' : 'text-ok', hint: margin === null ? 'Ingresos − costo − gastos' : `Margen ${margin}%` },
@@ -163,7 +163,7 @@ export function Reports() {
                   <li key={c.name}>
                     <div className="flex justify-between text-sm"><span>{c.name}</span><span className="money">{formatMoney(c.amount)}</span></div>
                     <div className="mt-1 h-2 overflow-hidden rounded-full bg-line">
-                      <div className="h-full rounded-full bg-cyan/80" style={{ width: `${Math.max(3, (c.amount / summary.income) * 100)}%` }} />
+                      <div className="h-full rounded-full bg-accent/80" style={{ width: `${Math.max(3, (c.amount / summary.income) * 100)}%` }} />
                     </div>
                   </li>
                 ))}

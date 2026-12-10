@@ -20,7 +20,7 @@ export function DueMemberCard({
     <div className="rounded-xl border border-line bg-bg/50 p-3">
       <div className="flex items-start gap-2">
         <Link to={`/usuarios/${member.id}`} className="min-w-0 flex-1">
-          <p className="truncate font-semibold hover:text-cyan">{member.full_name}</p>
+          <p className="truncate font-semibold hover:text-accent">{member.full_name}</p>
           <p className="truncate text-sm text-muted">{member.last_plan}</p>
         </Link>
         {d === 0 && <span className="due-pulse mt-1.5 size-2.5 shrink-0 rounded-full bg-danger" aria-hidden="true" />}
@@ -30,7 +30,7 @@ export function DueMemberCard({
       </p>
       <div className="mt-1 flex flex-wrap gap-1.5">
         <PendingBalance amount={member.balance} />
-        {reminded && <Badge tone="cyan">Recordatorio preparado</Badge>}
+        {reminded && <Badge tone="accent">Recordatorio preparado</Badge>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link to={`/vender?usuario=${member.id}${member.last_plan_id ? `&plan=${member.last_plan_id}` : ''}`} className="btn-primary min-w-28 flex-1 px-2">

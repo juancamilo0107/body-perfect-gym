@@ -2,16 +2,16 @@
 
 /* ===== Tema: cambiar los colores aquí y se aplican en toda la app ===== */
 @theme {
-  --color-bg: #070713;
-  --color-card: #101021;
-  --color-line: #242440;
-  --color-ink: #ecebfa;
-  --color-muted: #8c8bb0;
-  --color-violet: #7c5cff;
-  --color-cyan: #3de7f5;
+  --color-bg: #0A0907;
+  --color-card: #16130F;
+  --color-line: #2E2820;
+  --color-ink: #F6F2EC;
+  --color-muted: #A69D90;
+  --color-brand: #f7941d;
+  --color-accent: #ffc56b;
   --color-ok: #34e3a0;
   --color-danger: #ff5c7a;
-  --color-warn: #ffc857;
+  --color-warn: #f2dc4b;
   --color-wa: #25d366;
 
   --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
@@ -27,9 +27,9 @@
     @apply bg-bg text-ink font-sans antialiased;
     min-height: 100dvh;
     background-image:
-      radial-gradient(60rem 40rem at 85% -10%, rgb(124 92 255 / 0.18), transparent 60%),
-      radial-gradient(40rem 30rem at -10% 110%, rgb(61 231 245 / 0.08), transparent 60%),
-      radial-gradient(rgb(140 139 176 / 0.09) 1px, transparent 1px);
+      radial-gradient(60rem 40rem at 85% -10%, rgb(247 148 29 / 0.18), transparent 60%),
+      radial-gradient(40rem 30rem at -10% 110%, rgb(255 197 107 / 0.08), transparent 60%),
+      radial-gradient(rgb(166 157 144 / 0.09) 1px, transparent 1px);
     background-size: auto, auto, 22px 22px;
     background-attachment: fixed;
   }
@@ -40,26 +40,26 @@
     font: inherit;
   }
   :focus-visible {
-    outline: 2px solid var(--color-cyan);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(124 92 255 / 0.6) transparent;
+    scrollbar-color: rgb(247 148 29 / 0.6) transparent;
   }
   *::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   *::-webkit-scrollbar-thumb {
-    background: rgb(124 92 255 / 0.6);
+    background: rgb(247 148 29 / 0.6);
     border-radius: 999px;
   }
 }
 
 @utility glass {
-  background: rgb(16 16 33 / 0.72);
-  border: 1px solid rgb(36 36 64 / 0.9);
+  background: rgb(22 19 15 / 0.72);
+  border: 1px solid rgb(46 40 32 / 0.9);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-radius: var(--radius-2xl);
@@ -68,8 +68,8 @@
 @utility input {
   @apply min-h-11 w-full rounded-xl border border-line bg-bg/70 px-3.5 text-ink transition-colors placeholder:text-muted/70;
   &:focus {
-    @apply border-violet outline-none;
-    box-shadow: 0 0 0 3px rgb(124 92 255 / 0.25);
+    @apply border-brand outline-none;
+    box-shadow: 0 0 0 3px rgb(247 148 29 / 0.25);
   }
 }
 
@@ -85,15 +85,15 @@
 }
 
 @utility btn-primary {
-  @apply btn bg-violet text-white;
-  box-shadow: 0 0 18px rgb(124 92 255 / 0.35);
+  @apply btn bg-brand font-semibold text-[#1a1208];
+  box-shadow: 0 0 18px rgb(247 148 29 / 0.35);
   &:not(:disabled):hover {
-    box-shadow: 0 0 26px rgb(124 92 255 / 0.55);
+    box-shadow: 0 0 26px rgb(247 148 29 / 0.55);
   }
 }
 
 @utility btn-ghost {
-  @apply btn border border-line bg-card/60 text-ink hover:border-violet/60;
+  @apply btn border border-line bg-card/60 text-ink hover:border-brand/60;
 }
 
 @utility btn-danger {
@@ -161,8 +161,8 @@
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  border: 1px solid rgb(124 92 255 / 0.75);
-  box-shadow: 0 0 22px rgb(124 92 255 / 0.18);
+  border: 1px solid rgb(247 148 29 / 0.75);
+  box-shadow: 0 0 22px rgb(247 148 29 / 0.18);
   opacity: 0;
   pointer-events: none;
 }
@@ -170,13 +170,13 @@
   position: relative;
   overflow: hidden;
   border-radius: 0.6rem;
-  background: rgb(36 36 64 / 0.7);
+  background: rgb(46 40 32 / 0.7);
 }
 .skeleton::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(140 139 176 / 0.16), transparent);
+  background: linear-gradient(90deg, transparent, rgb(166 157 144 / 0.16), transparent);
   transform: translateX(-100%);
 }
 
@@ -201,7 +201,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-fx='on'] {
-    /* Tarjetas: suben 3 px y se enciende el borde violeta */
+    /* Tarjetas: suben 3 px y se enciende el borde naranja */
     .fx-card {
       transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
     }
@@ -292,7 +292,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(circle at center, rgb(61 231 245 / 0.28), transparent 70%);
+  background: radial-gradient(circle at center, rgb(255 197 107 / 0.28), transparent 70%);
   opacity: 0;
   transition: opacity 150ms ease;
   pointer-events: none;

@@ -229,7 +229,7 @@ function CustomInput({ field, value, onChange }: { field: CustomField; value: un
   if (field.field_type === 'boolean') {
     return (
       <label className="flex min-h-11 items-center gap-3 self-end">
-        <input type="checkbox" className="size-5 accent-[#7C5CFF]" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" className="size-5 accent-[#F7941D]" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
         {field.label}
       </label>
     )

@@ -263,7 +263,7 @@ export function Sell() {
                 <ul className="mt-2 divide-y divide-line">
                   {results.map((m) => (
                     <li key={m.id}>
-                      <button type="button" className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-violet/10" onClick={() => setMemberId(m.id)}>
+                      <button type="button" className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-brand/10" onClick={() => setMemberId(m.id)}>
                         <span className="flex-1 font-medium">{m.full_name}</span>
                         <span className="text-sm text-muted">{m.phone}</span>
                         <Badge tone={STATUS_TONE[m.status]}>{STATUS_LABEL[m.status]}</Badge>
@@ -315,11 +315,11 @@ export function Sell() {
                 )
               })}
             </div>
-            <button type="button" className="mt-3 text-sm text-cyan" onClick={() => plans[0] && setItems([...items, { planId: plans[0].id, periods: 1 }])}>
+            <button type="button" className="mt-3 text-sm text-accent" onClick={() => plans[0] && setItems([...items, { planId: plans[0].id, periods: 1 }])}>
               {items.length ? '+ Agregar otro plan' : '+ Agregar plan'}
             </button>
             {preview.length > 0 && (
-              <div className="mt-4 rounded-xl bg-violet/10 p-3 text-sm">
+              <div className="mt-4 rounded-xl bg-brand/10 p-3 text-sm">
                 {preview.map((r, i) => (
                   <p key={i}>
                     <span className="text-muted">{r.plan}:</span> desde {formatDate(r.start)} · vence <strong>{formatDate(r.due)}</strong>
@@ -376,7 +376,7 @@ export function Sell() {
                     <li key={p.id}>
                       <button
                         type="button"
-                        className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-violet/10"
+                        className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-brand/10"
                         onClick={() => { setProductItems([...productItems, { productId: p.id, qty: 1 }]); setProductQuery('') }}
                       >
                         <span className="flex-1 font-medium">{p.name}</span>
@@ -428,7 +428,7 @@ export function Sell() {
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="money">{formatMoney(subtotal)}</dd></div>
               {promoDiscount > 0 && <div className="flex justify-between"><dt className="text-muted">Promoción</dt><dd className="money">−{formatMoney(promoDiscount)}</dd></div>}
               {discountN > 0 && <div className="flex justify-between"><dt className="text-muted">Descuento</dt><dd className="money">−{formatMoney(discountN)}</dd></div>}
-              <div className="flex justify-between text-xl font-bold"><dt>Total</dt><dd className="money text-cyan">{formatMoney(total)}</dd></div>
+              <div className="flex justify-between text-xl font-bold"><dt>Total</dt><dd className="money text-accent">{formatMoney(total)}</dd></div>
             </dl>
 
             <div className="mt-4 space-y-3">
@@ -462,7 +462,7 @@ export function Sell() {
               {methods.length > 1 && (
                 <button
                   type="button"
-                  className="text-sm text-cyan"
+                  className="text-sm text-accent"
                   onClick={() => {
                     setPaymentsTouched(true)
                     const other = methods.find((m) => !payments.some((p) => p.methodId === m.id)) ?? methods[0]

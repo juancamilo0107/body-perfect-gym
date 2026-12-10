@@ -1,7 +1,7 @@
 import { CountUp } from './fx'
 
 /** Mini gráfica de tendencia (sin ejes), para los indicadores. */
-export function Sparkline({ values, color = '#3DE7F5', className = 'h-10 w-28' }: { values: number[]; color?: string; className?: string }) {
+export function Sparkline({ values, color = '#FFC56B', className = 'h-10 w-28' }: { values: number[]; color?: string; className?: string }) {
   const w = 112
   const h = 40
   if (values.length < 2) return <svg className={className} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" />
@@ -25,7 +25,7 @@ export function Sparkline({ values, color = '#3DE7F5', className = 'h-10 w-28' }
   )
 }
 
-/** Anillo de la meta de usuarios con degradado violeta → cian y línea de pulso detrás. */
+/** Anillo de la meta de usuarios con degradado naranja → dorado y línea de pulso detrás. */
 export function GoalRing({ value, goal }: { value: number; goal: number }) {
   const r = 84
   const c = 2 * Math.PI * r
@@ -35,8 +35,8 @@ export function GoalRing({ value, goal }: { value: number; goal: number }) {
       <svg viewBox="0 0 200 200" className="absolute inset-0 size-full" aria-hidden="true">
         <defs>
           <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7C5CFF" />
-            <stop offset="1" stopColor="#3DE7F5" />
+            <stop offset="0" stopColor="#F7941D" />
+            <stop offset="1" stopColor="#FFC56B" />
           </linearGradient>
         </defs>
         <polyline
@@ -44,12 +44,12 @@ export function GoalRing({ value, goal }: { value: number; goal: number }) {
           pathLength={1}
           points="8,100 52,100 64,100 72,78 82,128 92,62 102,118 110,100 192,100"
           fill="none"
-          stroke="#7C5CFF"
+          stroke="#F7941D"
           strokeOpacity="0.22"
           strokeWidth="2"
           strokeLinejoin="round"
         />
-        <circle cx="100" cy="100" r={r} fill="none" stroke="#242440" strokeWidth="14" />
+        <circle cx="100" cy="100" r={r} fill="none" stroke="#2E2820" strokeWidth="14" />
         <circle
           className="goal-ring"
           cx="100"
@@ -62,13 +62,13 @@ export function GoalRing({ value, goal }: { value: number; goal: number }) {
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct)}
           transform="rotate(-90 100 100)"
-          style={{ filter: 'drop-shadow(0 0 8px rgb(124 92 255 / 0.55))', ['--ring-c' as string]: c }}
+          style={{ filter: 'drop-shadow(0 0 8px rgb(247 148 29 / 0.55))', ['--ring-c' as string]: c }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <p className="font-display text-5xl font-bold tabular-nums"><CountUp value={value} /></p>
         <p className="text-sm text-muted">de {goal} usuarios</p>
-        <p className="mt-1 text-xs text-cyan">{Math.round(pct * 100)}% de la meta</p>
+        <p className="mt-1 text-xs text-accent">{Math.round(pct * 100)}% de la meta</p>
       </div>
     </div>
   )

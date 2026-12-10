@@ -41,7 +41,7 @@ export function Users() {
           <p className="font-semibold">{u.full_name}</p>
           <p className="text-sm text-muted">@{u.username}</p>
         </div>
-        <Badge tone={u.role === 'owner' ? 'violet' : u.role === 'admin' ? 'cyan' : 'muted'}>{ROLE_LABEL[u.role]}</Badge>
+        <Badge tone={u.role === 'owner' ? 'brand' : u.role === 'admin' ? 'accent' : 'muted'}>{ROLE_LABEL[u.role]}</Badge>
         {!u.active && <Badge tone="danger">Desactivado</Badge>}
         {u.active && u.must_change_password && <Badge tone="warn">Contraseña temporal</Badge>}
         {(canManage(u) || (u.id === profile!.id && isOwner)) && (

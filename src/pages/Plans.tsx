@@ -51,12 +51,12 @@ export function Plans() {
             <Card key={p.id} className={p.active ? '' : 'opacity-60'}>
               <div className="flex items-start justify-between gap-3">
                 <h2 className="text-lg font-semibold">{p.name}</h2>
-                <p className="money text-xl font-bold text-cyan">{formatMoney(p.price)}</p>
+                <p className="money text-xl font-bold text-accent">{formatMoney(p.price)}</p>
               </div>
               <p className="mt-1 text-sm text-muted">{p.kind === 'tickets' ? `Tiquetera: ${p.entries} entradas para usar en ${planDuration(p)}` : planDuration(p)}{p.description ? ` · ${p.description}` : ''}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {p.kind === 'tickets' && <Badge tone="cyan">Tiquetera</Badge>}
-                {p.includes_coaching && <Badge tone="violet">Con asesoría</Badge>}
+                {p.kind === 'tickets' && <Badge tone="accent">Tiquetera</Badge>}
+                {p.includes_coaching && <Badge tone="brand">Con asesoría</Badge>}
                 {p.counts_as_active ? <Badge tone="ok">Cuenta como usuario activo</Badge> : <Badge>No cuenta como activo</Badge>}
                 {!p.active && <Badge tone="danger">Inactivo</Badge>}
               </div>
@@ -159,11 +159,11 @@ function PlanForm({ plan, nextOrder, onDone }: { plan: Plan | null; nextOrder: n
         <input className="input" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} required />
       </Field>
       <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" className="size-5 accent-[#7C5CFF]" checked={coaching} onChange={(e) => setCoaching(e.target.checked)} />
+        <input type="checkbox" className="size-5 accent-[#F7941D]" checked={coaching} onChange={(e) => setCoaching(e.target.checked)} />
         Incluye asesoría
       </label>
       <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" className="size-5 accent-[#7C5CFF]" checked={countsActive} onChange={(e) => setCountsActive(e.target.checked)} />
+        <input type="checkbox" className="size-5 accent-[#F7941D]" checked={countsActive} onChange={(e) => setCountsActive(e.target.checked)} />
         Cuenta como usuario activo {!longEnough && <span className="text-xs text-warn">(solo planes de un mes o más)</span>}
       </label>
       <Field label="Orden"><input className="input" inputMode="numeric" value={sort} onChange={(e) => setSort(e.target.value)} /></Field>

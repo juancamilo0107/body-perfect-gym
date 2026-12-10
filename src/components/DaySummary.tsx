@@ -76,13 +76,13 @@ export function DaySummary() {
               <li key={l.key}>
                 <button
                   type="button"
-                  className="flex min-h-12 w-full items-center gap-3 py-2 text-left hover:text-cyan"
+                  className="flex min-h-12 w-full items-center gap-3 py-2 text-left hover:text-accent"
                   aria-expanded={expanded}
                   onClick={() => setOpen(expanded ? null : l.key)}
                 >
                   <span className="w-20 shrink-0 text-xs text-muted">{KIND_LABEL[l.kind]}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{l.name}</span>
-                  <span className="money rounded-full bg-violet/15 px-3 py-0.5 text-lg font-bold text-ink">×{l.quantity}</span>
+                  <span className="money rounded-full bg-brand/15 px-3 py-0.5 text-lg font-bold text-ink">×{l.quantity}</span>
                   <span className={`text-muted transition-transform ${expanded ? 'rotate-90' : ''}`} aria-hidden="true">›</span>
                 </button>
                 {expanded && (
@@ -91,9 +91,9 @@ export function DaySummary() {
                       <li key={i} className="flex items-center gap-3 px-1 py-1">
                         <span className="w-20 shrink-0 text-muted">{formatClock(b.at)}</span>
                         {b.sale_id ? (
-                          <Link to={`/ventas/${b.sale_id}`} className="min-w-0 flex-1 truncate hover:text-cyan">{b.name}</Link>
+                          <Link to={`/ventas/${b.sale_id}`} className="min-w-0 flex-1 truncate hover:text-accent">{b.name}</Link>
                         ) : b.member_id ? (
-                          <Link to={`/usuarios/${b.member_id}`} className="min-w-0 flex-1 truncate hover:text-cyan">
+                          <Link to={`/usuarios/${b.member_id}`} className="min-w-0 flex-1 truncate hover:text-accent">
                             {b.name}{b.host && <span className="text-muted"> · invitado de {b.host}</span>}
                           </Link>
                         ) : (

@@ -174,9 +174,9 @@ function OpenSession({ session, names, manager, canClose, onChange, onClosed }: 
             <Row label="Entradas de efectivo" value={session.cash_in} />
             <Row label="Salidas de efectivo" value={session.cash_out ? -session.cash_out : 0} />
           </dl>
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-violet/10 p-3">
+          <div className="mt-4 flex items-center justify-between rounded-xl bg-brand/10 p-3">
             <span className="font-semibold">Efectivo esperado en caja</span>
-            <span className="money text-2xl font-bold text-cyan">{formatMoney(expected)}</span>
+            <span className="money text-2xl font-bold text-accent">{formatMoney(expected)}</span>
           </div>
           <div className="mt-4">
             <p className="mb-1 text-sm font-semibold">Otros medios <span className="font-normal text-muted">(van aparte, no entran al conteo)</span></p>

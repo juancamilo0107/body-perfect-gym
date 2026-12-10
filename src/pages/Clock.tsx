@@ -105,7 +105,7 @@ export function Clock() {
                 key={t.trainer_id}
                 type="button"
                 onClick={() => { setSelected(t); setError('') }}
-                className={`glass flex min-h-32 flex-col items-start justify-between p-5 text-left transition hover:-translate-y-[3px] hover:border-violet/70 ${t.open_since ? 'border-ok/50' : ''}`}
+                className={`glass flex min-h-32 flex-col items-start justify-between p-5 text-left transition hover:-translate-y-[3px] hover:border-brand/70 ${t.open_since ? 'border-ok/50' : ''}`}
               >
                 <span className="font-display text-2xl font-bold">{t.full_name}</span>
                 {t.open_since ? (
@@ -127,7 +127,7 @@ export function Clock() {
           <div className="mx-auto max-w-xs">
             <div className="mb-4 flex h-14 items-center justify-center gap-3 rounded-xl border border-line" aria-label="PIN">
               {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
-                <span key={i} className={`size-3.5 rounded-full ${i < pin.length ? 'bg-violet' : 'bg-line'}`} />
+                <span key={i} className={`size-3.5 rounded-full ${i < pin.length ? 'bg-brand' : 'bg-line'}`} />
               ))}
             </div>
             {error && <div className="mb-3"><Notice kind="error">{error}</Notice></div>}

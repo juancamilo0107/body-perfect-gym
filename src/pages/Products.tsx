@@ -71,10 +71,10 @@ export function Products() {
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <input className="input max-w-sm flex-1" type="search" placeholder="Buscar producto" value={query} onChange={(e) => setQuery(e.target.value)} />
           <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" className="size-5 accent-violet" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} /> Solo stock bajo
+            <input type="checkbox" className="size-5 accent-brand" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} /> Solo stock bajo
           </label>
           <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" className="size-5 accent-violet" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Ver inactivos
+            <input type="checkbox" className="size-5 accent-brand" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Ver inactivos
           </label>
         </div>
         {list.length === 0 ? (
@@ -157,7 +157,7 @@ function ProductForm({ product, onClose, onSaved }: { product: Product | null; o
         </Field>
         {product && (
           <label className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" className="size-5 accent-violet" checked={active} onChange={(e) => setActive(e.target.checked)} /> Activo (se puede vender)
+            <input type="checkbox" className="size-5 accent-brand" checked={active} onChange={(e) => setActive(e.target.checked)} /> Activo (se puede vender)
           </label>
         )}
         {!product && <p className="text-sm text-muted">El stock empieza en 0. Después registra la compra.</p>}

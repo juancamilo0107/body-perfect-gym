@@ -31,7 +31,7 @@ export function Notice({ kind, children }: { kind: 'error' | 'ok' | 'info'; chil
   const styles = {
     error: 'border-danger/50 bg-danger/10 text-danger',
     ok: 'border-ok/50 bg-ok/10 text-ok',
-    info: 'border-cyan/40 bg-cyan/10 text-cyan',
+    info: 'border-accent/40 bg-accent/10 text-accent',
   }[kind]
   return (
     <div role={kind === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${styles}`}>
@@ -66,7 +66,7 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         className="glass max-h-[92dvh] w-full overflow-y-auto rounded-b-none p-5 sm:max-w-lg sm:rounded-2xl"
-        style={{ background: 'rgb(16 16 33 / 0.96)' }}
+        style={{ background: 'rgb(22 19 15 / 0.96)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -84,21 +84,21 @@ export function Modal({
 export function Spinner({ label = 'Cargando…' }: { label?: string }) {
   return (
     <div className="flex items-center gap-3 p-6 text-muted" role="status">
-      <span className="size-5 animate-spin rounded-full border-2 border-violet border-t-transparent" />
+      <span className="size-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
       {label}
     </div>
   )
 }
 
-export type BadgeTone = 'muted' | 'ok' | 'danger' | 'violet' | 'cyan' | 'warn'
+export type BadgeTone = 'muted' | 'ok' | 'danger' | 'brand' | 'accent' | 'warn'
 
 export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?: BadgeTone }) {
   const styles = {
     muted: 'border-line text-muted',
     ok: 'border-ok/40 text-ok bg-ok/10',
     danger: 'border-danger/40 text-danger bg-danger/10',
-    violet: 'border-violet/50 text-violet bg-violet/10',
-    cyan: 'border-cyan/40 text-cyan bg-cyan/10',
+    brand: 'border-brand/50 text-brand bg-brand/10',
+    accent: 'border-accent/40 text-accent bg-accent/10',
     warn: 'border-warn/40 text-warn bg-warn/10',
   }[tone]
   return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${styles}`}>{children}</span>

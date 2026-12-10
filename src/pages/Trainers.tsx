@@ -177,7 +177,7 @@ function TrainerPanel({ trainer }: { trainer: Trainer }) {
                 <div className="flex flex-wrap gap-1.5">
                   {s.status === 'active' && !s.clock_out && <Badge tone="ok">En turno</Badge>}
                   {s.needs_review && <Badge tone="danger">Más de 12 h · revisar</Badge>}
-                  {s.payroll_id && <Badge tone="cyan">Pagado</Badge>}
+                  {s.payroll_id && <Badge tone="accent">Pagado</Badge>}
                 </div>
                 <span className="money w-24 text-right">{formatHours(s.minutes)}</span>
                 {s.status === 'active' && !s.payroll_id && (
@@ -206,7 +206,7 @@ function TrainerPanel({ trainer }: { trainer: Trainer }) {
             <dl className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-line p-3"><dt className="text-sm text-muted">Forma de pago</dt><dd className="font-semibold">{PAY_TYPE_LABEL[preview.pay_type]}</dd></div>
               <div className="rounded-xl border border-line p-3"><dt className="text-sm text-muted">Horas trabajadas</dt><dd className="money text-xl font-bold">{formatHours(preview.total_minutes)}</dd></div>
-              <div className="rounded-xl border border-line p-3"><dt className="text-sm text-muted">A pagar</dt><dd className="money text-xl font-bold text-cyan">{formatMoney(preview.amount)}</dd></div>
+              <div className="rounded-xl border border-line p-3"><dt className="text-sm text-muted">A pagar</dt><dd className="money text-xl font-bold text-accent">{formatMoney(preview.amount)}</dd></div>
             </dl>
             {preview.pay_type === 'salary' && <p className="mt-2 text-xs text-muted">Sueldo fijo: media mensualidad por quincena. Los turnos se registran igual.</p>}
             {preview.pending_shifts > 0 && <div className="mt-3"><Notice kind="error">Hay {preview.pending_shifts} {preview.pending_shifts === 1 ? 'turno abierto o por revisar' : 'turnos abiertos o por revisar'}. Corrígelos antes de confirmar.</Notice></div>}

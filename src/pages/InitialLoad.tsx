@@ -173,7 +173,7 @@ export function InitialLoad() {
             <ul className="divide-y divide-line">
               {loaded.map((l, i) => (
                 <li key={`${l.id}-${i}`} className="py-2">
-                  <Link to={`/usuarios/${l.id}`} className="font-semibold hover:text-cyan">{l.name}</Link>
+                  <Link to={`/usuarios/${l.id}`} className="font-semibold hover:text-accent">{l.name}</Link>
                   <p className="text-sm text-muted">{l.plan} · vence {formatDate(l.due)}</p>
                 </li>
               ))}
