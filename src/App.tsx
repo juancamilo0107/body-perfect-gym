@@ -9,6 +9,7 @@ import { Account } from './pages/Account'
 import { Authorizations } from './pages/Authorizations'
 import { Cash } from './pages/Cash'
 import { Clock } from './pages/Clock'
+import { Expenses } from './pages/Expenses'
 import { Expirations } from './pages/Expirations'
 import { Home } from './pages/Home'
 import { InitialLoad } from './pages/InitialLoad'
@@ -22,6 +23,7 @@ import { Products } from './pages/Products'
 import { Promotions } from './pages/Promotions'
 import { Raffle } from './pages/Raffle'
 import { Receipt } from './pages/Receipt'
+import { Reports } from './pages/Reports'
 import { Sell } from './pages/Sell'
 import { SetPassword } from './pages/SetPassword'
 import { Settings } from './pages/Settings'
@@ -68,6 +70,8 @@ function Gate() {
             <Route path="reloj" element={<Clock />} />
             <Route path="mis-turnos" element={<MyShifts />} />
             <Route path="entrenadores" element={<ManagersOnly><Trainers /></ManagersOnly>} />
+            <Route path="gastos" element={<ManagersOnly><Expenses /></ManagersOnly>} />
+            <Route path="reportes" element={<ManagersOnly><Reports /></ManagersOnly>} />
             <Route path="planes" element={<Plans />} />
             <Route path="autorizaciones" element={<ManagersOnly><Authorizations /></ManagersOnly>} />
             <Route path="promociones" element={<ManagersOnly><Promotions /></ManagersOnly>} />

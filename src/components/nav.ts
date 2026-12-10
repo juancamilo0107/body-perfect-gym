@@ -27,6 +27,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/reloj', label: 'Reloj', icon: 'clock', roles: ALL },
   { to: '/mis-turnos', label: 'Mis turnos', icon: 'chart', roles: TRAINER },
   { to: '/entrenadores', label: 'Entrenadores', icon: 'dumbbell', roles: MANAGERS },
+  { to: '/gastos', label: 'Gastos', icon: 'wallet', roles: MANAGERS },
+  { to: '/reportes', label: 'Reportes', icon: 'report', roles: MANAGERS },
   { to: '/planes', label: 'Planes', icon: 'tag', roles: ALL },
   { to: '/autorizaciones', label: 'Autorizaciones', icon: 'shield', roles: MANAGERS, showPending: true },
   { to: '/promociones', label: 'Promociones', icon: 'percent', roles: MANAGERS },
