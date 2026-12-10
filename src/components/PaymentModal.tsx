@@ -3,6 +3,7 @@ import { newKey } from '../lib/dates'
 import { formatMoney } from '../lib/format'
 import { rpcMessage, type PaymentMethod } from '../lib/sales'
 import { supabase } from '../lib/supabase'
+import { MethodPicker } from './PaidPlanModal'
 import { Field, Modal, Notice } from './ui'
 
 /** Abono a una venta con saldo pendiente. */
@@ -47,13 +48,10 @@ export function PaymentModal({ saleId, balance, onClose, onDone }: { saleId: str
     <Modal title="Registrar abono" open onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <p className="text-sm text-muted">Saldo pendiente: <strong className="text-danger">{formatMoney(balance)}</strong></p>
-        <Field label="Método de pago">
-          <select className="input" value={methodId} onChange={(e) => setMethodId(e.target.value)}>
-            {methods.map((m) => (
-              <option key={m.id} value={m.id}>{m.name}</option>
-            ))}
-          </select>
-        </Field>
+        <div>
+          <span className="label">¿Cómo pagó?</span>
+          <MethodPicker methods={methods} value={methodId} onChange={setMethodId} />
+        </div>
         <Field label="Valor">
           <input className="input money" inputMode="numeric" value={amount ? Number(amount).toLocaleString('es-CO') : ''} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} />
         </Field>

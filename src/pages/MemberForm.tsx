@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { PaidPlanFields, savePaidPlan } from '../components/PaidPlanModal'
+import { emptyPaidPlan, PaidPlanFields, savePaidPlan, type PaidPlanDraft } from '../components/PaidPlanModal'
 import { Card, Field, Notice, PageHeader, Spinner } from '../components/ui'
 import { isManager } from '../lib/roles'
 import { useSettings } from '../lib/settings'
@@ -54,8 +54,9 @@ export function MemberForm() {
   const { profile } = useAuth()
   const { settings } = useSettings()
   const canLoadPlan = isNew && isManager(profile?.role) && !!settings?.initial_load_enabled
-  const [planId, setPlanId] = useState('')
-  const [due, setDue] = useState('')
+  // Qué hacer con el plan al crear: cobrar hoy, cargar lo que ya pagó, o nada por ahora
+  const [planMode, setPlanMode] = useState<'now' | 'before' | 'later'>('now')
+  const [paid, setPaid] = useState<PaidPlanDraft>(emptyPaidPlan)
 
   useEffect(() => {
     supabase
@@ -118,6 +119,7 @@ export function MemberForm() {
     if (doc && !form.document_type) return setError('Escoge el tipo de documento.')
     if (guardianPhone && (guardianPhone.length < 7 || guardianPhone.length > 15)) return setError('El teléfono del acudiente debe tener entre 7 y 15 dígitos.')
 
+    if (isNew && planMode === 'before' && !paid.due) return setError('Escribe la fecha en que se le vence lo que ya pagó.')
     setBusy(true)
     if (!confirmed) {
       const dups = await findDuplicates()
@@ -147,11 +149,15 @@ export function MemberForm() {
       setError(result.error.code === '23505' ? 'Ya existe otro usuario con ese número de documento.' : 'No se pudo guardar el usuario.')
       return
     }
-    if (canLoadPlan && due && planId) {
-      const err = await savePaidPlan(result.data.id, planId, due)
+    if (isNew && planMode === 'before' && canLoadPlan) {
+      const err = await savePaidPlan(result.data.id, paid)
       if (err) alert(`El usuario quedó creado, pero no se cargó el plan: ${err}`)
     }
     setBusy(false)
+    if (isNew && planMode === 'now') {
+      navigate(`/vender?usuario=${result.data.id}`, { replace: true })
+      return
+    }
     navigate(`/usuarios/${result.data.id}`, { replace: true })
   }
 
@@ -228,17 +234,36 @@ export function MemberForm() {
             <button type="button" className="btn-danger mt-3" disabled={busy} onClick={(e) => submit(e, true)}>Guardar de todos modos</button>
           </Notice>
         )}
-        {canLoadPlan && (
+        {isNew && (
           <Card>
-            <h2 className="mb-1 text-lg font-semibold">Plan que ya tiene pagado</h2>
-            <p className="mb-3 text-sm text-muted">Para los clientes que ya pagaron. Déjalo vacío si va a pagar ahora: después de guardar usa Cobrar.</p>
-            <PaidPlanFields planId={planId} due={due} onPlan={setPlanId} onDue={setDue} optional />
+            <h2 className="mb-3 text-lg font-semibold">Plan y pago</h2>
+            <div className="mb-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Plan y pago">
+              {([
+                ['now', 'Paga hoy'],
+                ...(canLoadPlan ? [['before', 'Ya había pagado']] : []),
+                ['later', 'Después'],
+              ] as [typeof planMode, string][]).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={planMode === k}
+                  onClick={() => setPlanMode(k)}
+                  className={`min-h-11 flex-1 rounded-xl border px-4 font-semibold transition ${planMode === k ? 'border-brand bg-brand/20 text-ink' : 'border-line bg-bg/60 text-muted hover:text-ink'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {planMode === 'now' && <p className="text-sm text-muted">Al guardar se abre el cobro: escoges el plan (mensualidad, tiquetera…) y si paga en Efectivo o Nequi.</p>}
+            {planMode === 'later' && <p className="text-sm text-muted">Se guarda sin plan. Lo cobras después desde su ficha.</p>}
+            {planMode === 'before' && <PaidPlanFields draft={paid} onChange={setPaid} />}
           </Card>
         )}
         {error && <Notice kind="error">{error}</Notice>}
 
         <div className="flex flex-wrap gap-3">
-          <button className="btn-primary min-w-40" disabled={busy}>{busy ? 'Guardando…' : 'Guardar usuario'}</button>
+          <button className="btn-primary min-w-40" disabled={busy}>{busy ? 'Guardando…' : isNew && planMode === 'now' ? 'Guardar y cobrar' : 'Guardar usuario'}</button>
           <button type="button" className="btn-ghost" onClick={() => navigate(-1)}>Cancelar</button>
         </div>
       </form>

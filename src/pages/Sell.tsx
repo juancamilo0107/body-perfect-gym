@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { AuthorizeModal } from '../components/AuthorizeModal'
+import { MethodPicker } from '../components/PaidPlanModal'
 import { Icon } from '../components/Icon'
 import { Badge, Card, Field, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
 import { addDays, newKey, planDueDate, todayBogota } from '../lib/dates'
@@ -433,30 +434,27 @@ export function Sell() {
 
             <div className="mt-4 space-y-3">
               {payments.map((p, i) => (
-                <div key={i} className="flex gap-2">
-                  <select
-                    className="input w-36 shrink-0"
+                <div key={i} className="space-y-2">
+                  <MethodPicker
+                    methods={methods}
                     value={p.methodId}
-                    aria-label="Método de pago"
-                    onChange={(e) => { setPaymentsTouched(true); setPayments(payments.map((x, j) => (j === i ? { ...x, methodId: e.target.value } : x))) }}
-                  >
-                    {methods.map((m) => (
-                      <option key={m.id} value={m.id}>{m.name}</option>
-                    ))}
-                  </select>
-                  <input
-                    className="input money"
-                    inputMode="numeric"
-                    aria-label="Valor"
-                    value={p.amount ? Number(p.amount).toLocaleString('es-CO') : ''}
-                    placeholder="0"
-                    onChange={(e) => { setPaymentsTouched(true); setPayments(payments.map((x, j) => (j === i ? { ...x, amount: digits(e.target.value) } : x))) }}
+                    onChange={(id) => { setPaymentsTouched(true); setPayments(payments.map((x, j) => (j === i ? { ...x, methodId: id } : x))) }}
                   />
-                  {payments.length > 1 && (
-                    <button type="button" className="btn-ghost size-11 shrink-0 p-0" aria-label="Quitar pago" onClick={() => { setPaymentsTouched(true); setPayments(payments.filter((_, j) => j !== i)) }}>
-                      <Icon name="x" className="size-4" />
-                    </button>
-                  )}
+                  <div className="flex gap-2">
+                    <input
+                      className="input money"
+                      inputMode="numeric"
+                      aria-label="Valor"
+                      value={p.amount ? Number(p.amount).toLocaleString('es-CO') : ''}
+                      placeholder="0"
+                      onChange={(e) => { setPaymentsTouched(true); setPayments(payments.map((x, j) => (j === i ? { ...x, amount: digits(e.target.value) } : x))) }}
+                    />
+                    {payments.length > 1 && (
+                      <button type="button" className="btn-ghost size-11 shrink-0 p-0" aria-label="Quitar pago" onClick={() => { setPaymentsTouched(true); setPayments(payments.filter((_, j) => j !== i)) }}>
+                        <Icon name="x" className="size-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
               {methods.length > 1 && (
@@ -469,7 +467,7 @@ export function Sell() {
                     setPayments([...payments, { methodId: other.id, amount: balance > 0 ? String(balance) : '' }])
                   }}
                 >
-                  + Dividir el pago
+                  + Pagó una parte en otro medio
                 </button>
               )}
             </div>
