@@ -147,3 +147,177 @@
 @media (prefers-reduced-motion: reduce) {
   .due-pulse { animation: none; }
 }
+
+/* ===================== Efectos visuales =====================
+   Solo transform y opacidad, entre 150 y 300 ms.
+   Se activan con html[data-fx="on"] (interruptor del dispositivo)
+   y nunca cuando el sistema pide reducir el movimiento. */
+
+.fx-card {
+  position: relative;
+}
+.fx-card::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid rgb(124 92 255 / 0.75);
+  box-shadow: 0 0 22px rgb(124 92 255 / 0.18);
+  opacity: 0;
+  pointer-events: none;
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background: rgb(36 36 64 / 0.7);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(140 139 176 / 0.16), transparent);
+  transform: translateX(-100%);
+}
+
+@keyframes fx-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fx-shine {
+  from { transform: translateX(-130%) skewX(-20deg); }
+  to { transform: translateX(260%) skewX(-20deg); }
+}
+@keyframes fx-shimmer {
+  to { transform: translateX(100%); }
+}
+@keyframes fx-ring {
+  from { stroke-dashoffset: var(--ring-c); }
+}
+@keyframes fx-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-fx='on'] {
+    /* Tarjetas: suben 3 px y se enciende el borde violeta */
+    .fx-card {
+      transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+    .fx-card::after {
+      transition: opacity 220ms ease;
+    }
+    @media (hover: hover) {
+      .fx-card:hover:not(:focus-within) {
+        transform: translateY(-3px);
+      }
+      .fx-card:hover::after {
+        opacity: 1;
+      }
+      /* Brillo que cruza el botón */
+      .btn-primary:not(:disabled):hover::after,
+      .btn-ghost:not(:disabled):hover::after {
+        animation: fx-shine 650ms ease-out;
+      }
+    }
+    /* Toque en pantalla: se hunde un poco y brilla */
+    @media (hover: none) {
+      .fx-card:active {
+        transform: scale(0.985);
+      }
+      .fx-card:active::after {
+        opacity: 1;
+      }
+      :is(.btn-primary, .btn-ghost, .btn-danger):not(:disabled):active::after {
+        animation: fx-shine 450ms ease-out;
+      }
+    }
+    :is(.btn-primary, .btn-ghost, .btn-danger):not(:disabled):active::before {
+      opacity: 1;
+    }
+
+    /* Carga de Inicio: tarjetas una tras otra (todo en menos de medio segundo) */
+    .fx-stagger > * {
+      animation: fx-rise 250ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+    }
+    .fx-stagger > :nth-child(2) { animation-delay: 30ms; }
+    .fx-stagger > :nth-child(3) { animation-delay: 60ms; }
+    .fx-stagger > :nth-child(4) { animation-delay: 90ms; }
+    .fx-stagger > :nth-child(5) { animation-delay: 120ms; }
+    .fx-stagger > :nth-child(6) { animation-delay: 150ms; }
+    .fx-stagger > :nth-child(7) { animation-delay: 180ms; }
+    .fx-stagger > :nth-child(n + 8) { animation-delay: 210ms; }
+
+    .skeleton::after {
+      animation: fx-shimmer 1.2s ease-in-out infinite;
+    }
+    /* Anillo de la meta que se llena y línea de pulso que se dibuja */
+    .goal-ring {
+      animation: fx-ring 900ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+    }
+    .pulse-line,
+    .spark-line {
+      stroke-dasharray: 1;
+      animation: fx-draw 700ms ease-out both;
+    }
+    .pulse-line { animation-delay: 150ms; }
+    .spark-line { animation-delay: 250ms; }
+  }
+}
+
+/* Botones: capas para el brillo y el resplandor al tocar */
+.btn-primary,
+.btn-ghost,
+.btn-danger {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-primary::after,
+.btn-ghost::after,
+.btn-danger::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  transform: translateX(-130%) skewX(-20deg);
+  pointer-events: none;
+}
+.btn-primary::before,
+.btn-ghost::before,
+.btn-danger::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at center, rgb(61 231 245 / 0.28), transparent 70%);
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+
+/* Efectos apagados o movimiento reducido: sin animaciones (el indicador de carga sigue girando) */
+html[data-fx='off'] *:not(.animate-spin),
+html[data-fx='off'] *::before,
+html[data-fx='off'] *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+}
+html[data-fx='off'] :is(.btn-primary, .btn-ghost, .btn-danger):active,
+html[data-fx='off'] nav a:hover {
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+  :is(.btn-primary, .btn-ghost, .btn-danger):active,
+  nav a:hover {
+    transform: none !important;
+  }
+}

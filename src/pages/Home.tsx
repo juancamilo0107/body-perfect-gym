@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { GoalRing, Sparkline } from '../components/charts'
 import { DueMemberCard } from '../components/DueMemberCard'
-import { Card, EmptyState, Spinner } from '../components/ui'
+import { CountUp, Skeleton, SkeletonCard } from '../components/fx'
+import { Card, EmptyState } from '../components/ui'
 import { formatMoney } from '../lib/format'
 import type { MemberOverview } from '../lib/members'
 import { fetchLowStock, type Product } from '../lib/products'
@@ -113,9 +114,11 @@ export function Home() {
           <Link to="/vencimientos" className="text-sm text-cyan">Ver todos →</Link>
         </div>
         {!data ? (
-          <Spinner />
-        ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => <SkeletonCard key={i} lines={3} />)}
+          </div>
+        ) : (
+          <div className="fx-stagger grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {columns.map((col) => (
               <DueColumn key={col.title} title={col.title} count={col.members.length} tone={col.title === 'Hoy' ? 'danger' : 'warn'}>
                 {col.members.map((m) => (
@@ -136,17 +139,22 @@ export function Home() {
       </section>
 
       {/* Indicadores */}
-      <section className="mb-6 grid gap-4 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
+      <section className="fx-stagger mb-6 grid gap-4 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
         <Card>
           <h2 className="mb-2 text-lg font-semibold">Meta de socios activos</h2>
-          {stats ? <GoalRing value={stats.active_members} goal={stats.active_goal} /> : <Spinner />}
+          {stats ? (
+            <GoalRing value={stats.active_members} goal={stats.active_goal} />
+          ) : (
+            <Skeleton className="mx-auto aspect-square w-full max-w-64 rounded-full" />
+          )}
         </Card>
-        <div className="grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Kpi label="Vencen hoy" value={stats ? String(stats.due_today) : '—'} trend={stats?.due_trend} color="#FF5C7A" hint="Próximos 7 días" />
+        <div className="fx-stagger grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Kpi label="Vencen hoy" value={stats?.due_today} trend={stats?.due_trend} color="#FF5C7A" hint="Próximos 7 días" />
           {!isTrainer && (
             <Kpi
               label="Ingresos del mes"
-              value={stats ? formatMoney(stats.income_month) : '—'}
+              value={stats ? (stats.income_month ?? 0) : undefined}
+              money
               trend={stats?.income_trend ?? undefined}
               color="#34E3A0"
               hint={stats?.income_goal ? `Meta ${formatMoney(stats.income_goal)} · ${Math.round(((stats.income_month ?? 0) / stats.income_goal) * 100)}%` : 'Últimos 6 meses'}
@@ -154,7 +162,8 @@ export function Home() {
           )}
           <Kpi
             label="Saldos pendientes"
-            value={stats ? formatMoney(stats.pending_total) : '—'}
+            value={stats?.pending_total}
+            money
             valueClass={stats && stats.pending_total > 0 ? 'text-danger' : ''}
             trend={stats?.pending_trend}
             color="#FFC857"
@@ -165,11 +174,11 @@ export function Home() {
       </section>
 
       {!isTrainer && (
-        <section className="grid gap-4 lg:grid-cols-2">
+        <section className="fx-stagger grid gap-4 lg:grid-cols-2">
           <Card>
             <h2 className="mb-3 text-lg font-semibold">Últimos cobros</h2>
             {recent === null ? (
-              <Spinner />
+              <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}</div>
             ) : recent.length === 0 ? (
               <EmptyState>Aún no hay cobros.</EmptyState>
             ) : (
@@ -204,12 +213,15 @@ function DueColumn({ title, count, tone, children }: { title: string; count: num
   )
 }
 
-function Kpi({ label, value, trend, color, hint, valueClass = '', to }: { label: string; value: string; trend?: number[]; color: string; hint?: string; valueClass?: string; to?: string }) {
+function Kpi({ label, value, money = false, trend, color, hint, valueClass = '', to }: { label: string; value: number | undefined; money?: boolean; trend?: number[]; color: string; hint?: string; valueClass?: string; to?: string }) {
+  if (value === undefined) return <SkeletonCard />
   const body = (
     <Card className="h-full">
       <p className="text-sm text-muted">{label}</p>
       <div className="mt-2 flex items-end justify-between gap-2">
-        <p className={`font-display text-3xl font-bold tabular-nums ${valueClass}`}>{value}</p>
+        <p className={`font-display text-3xl font-bold tabular-nums ${valueClass}`}>
+          <CountUp value={Number(value)} format={money ? formatMoney : undefined} />
+        </p>
         {trend && <Sparkline values={trend.map(Number)} color={color} />}
       </div>
       {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}

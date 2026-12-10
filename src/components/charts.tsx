@@ -1,3 +1,5 @@
+import { CountUp } from './fx'
+
 /** Mini gráfica de tendencia (sin ejes), para los indicadores. */
 export function Sparkline({ values, color = '#3DE7F5', className = 'h-10 w-28' }: { values: number[]; color?: string; className?: string }) {
   const w = 112
@@ -18,7 +20,7 @@ export function Sparkline({ values, color = '#3DE7F5', className = 'h-10 w-28' }
         </linearGradient>
       </defs>
       <polygon points={area} fill={`url(#${id})`} />
-      <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <polyline className="spark-line" pathLength={1} points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }
@@ -39,6 +41,7 @@ export function GoalRing({ value, goal }: { value: number; goal: number }) {
         </defs>
         <polyline
           className="pulse-line"
+          pathLength={1}
           points="8,100 52,100 64,100 72,78 82,128 92,62 102,118 110,100 192,100"
           fill="none"
           stroke="#7C5CFF"
@@ -59,11 +62,11 @@ export function GoalRing({ value, goal }: { value: number; goal: number }) {
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct)}
           transform="rotate(-90 100 100)"
-          style={{ filter: 'drop-shadow(0 0 8px rgb(124 92 255 / 0.55))' }}
+          style={{ filter: 'drop-shadow(0 0 8px rgb(124 92 255 / 0.55))', ['--ring-c' as string]: c }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <p className="font-display text-5xl font-bold tabular-nums">{value}</p>
+        <p className="font-display text-5xl font-bold tabular-nums"><CountUp value={value} /></p>
         <p className="text-sm text-muted">de {goal} socios</p>
         <p className="mt-1 text-xs text-cyan">{Math.round(pct * 100)}% de la meta</p>
       </div>

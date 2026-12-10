@@ -14,7 +14,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`glass p-5 ${className}`}>{children}</section>
+  return <section className={`glass fx-card p-5 ${className}`}>{children}</section>
 }
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {

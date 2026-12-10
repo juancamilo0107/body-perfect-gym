@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { EffectsToggle } from '../components/fx'
 import { Icon } from '../components/Icon'
 import { Badge, Card, Field, Modal, Notice, PageHeader, Spinner } from '../components/ui'
 import { formatMoney } from '../lib/format'
@@ -13,6 +14,7 @@ const TABS = [
   { id: 'whatsapp', label: 'Mensaje de WhatsApp' },
   { id: 'shifts', label: 'Turnos de caja' },
   { id: 'members', label: 'Socios' },
+  { id: 'device', label: 'Este dispositivo' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -50,6 +52,7 @@ export function Settings() {
           {tab === 'whatsapp' && <TemplateForm settings={settings} />}
           {tab === 'shifts' && <CatalogEditor table="cash_shift_types" />}
           {tab === 'members' && <MembersSettings settings={settings} />}
+          {tab === 'device' && <EffectsToggle />}
         </>
       )}
     </>

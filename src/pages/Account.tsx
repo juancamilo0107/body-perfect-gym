@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthContext'
+import { EffectsToggle } from '../components/fx'
 import { Card, Field, Notice, PageHeader } from '../components/ui'
 import { LOGIN_DOMAIN, ROLE_LABEL } from '../lib/roles'
 import { callFunction, supabase } from '../lib/supabase'
@@ -16,6 +17,7 @@ export function Account() {
       <div className="grid gap-5 md:grid-cols-2">
         <ChangePassword loginEmail={email} />
         {profile.role === 'owner' && <RecoveryEmail current={hasRealEmail ? email : ''} />}
+        <EffectsToggle />
       </div>
     </>
   )
