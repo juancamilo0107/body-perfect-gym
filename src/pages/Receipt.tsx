@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { AuthorizeModal } from '../components/AuthorizeModal'
 import { Icon } from '../components/Icon'
+import { Logo } from '../components/Logo'
 import { PaymentModal, VoidModal } from '../components/PaymentModal'
 import { Badge, EmptyState, Notice, Spinner } from '../components/ui'
 import { formatDate, formatMoney } from '../lib/format'
@@ -155,7 +156,7 @@ export function Receipt() {
     if (imgBusy) return
     setImgBusy(true)
     setCopied(false)
-    const blobPromise = receiptPng(imageLines, voided ? 'ANULADO' : undefined)
+    const blobPromise = receiptPng(imageLines, voided ? 'ANULADO' : undefined, `${import.meta.env.BASE_URL}logo.png`)
     // Tablet o celular: menú Compartir con WhatsApp
     if (window.matchMedia('(pointer: coarse)').matches) {
       const res = await shareImage(await blobPromise, fileName)
@@ -205,6 +206,7 @@ export function Receipt() {
 
       <article className="receipt glass mx-auto max-w-md p-6">
         <header className="border-b border-dashed border-line pb-4 text-center">
+          <Logo className="mx-auto mb-2 h-20 w-24" />
           <h1 className="text-2xl font-bold">{settings?.name}</h1>
           <p className="text-sm text-muted">{settings?.address}</p>
           <p className="text-sm text-muted">Tel. {settings?.phone}</p>

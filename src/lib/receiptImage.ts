@@ -6,6 +6,7 @@ export type ReceiptLine =
   | { kind: 'row'; left: string; right?: string; muted?: boolean; bold?: boolean; strike?: boolean; color?: string; big?: boolean }
   | { kind: 'text'; text: string; muted?: boolean; small?: boolean }
   | { kind: 'rule' }
+  | { kind: 'image'; img: HTMLImageElement; height: number }
   | { kind: 'gap' }
 
 const W = 600
@@ -37,6 +38,12 @@ function layout(ctx: CanvasRenderingContext2D, lines: ReceiptLine[], draw: boole
   let y = PAD
   const inner = W - PAD * 2
   for (const l of lines) {
+    if (l.kind === 'image') {
+      const w = (l.img.naturalWidth / l.img.naturalHeight) * l.height
+      if (draw) ctx.drawImage(l.img, (W - w) / 2, y, w, l.height)
+      y += l.height + 10
+      continue
+    }
     if (l.kind === 'gap') {
       y += 10
       continue
@@ -125,8 +132,19 @@ function layout(ctx: CanvasRenderingContext2D, lines: ReceiptLine[], draw: boole
   return y + PAD
 }
 
-export async function receiptPng(lines: ReceiptLine[], watermark?: string): Promise<Blob> {
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
+
+export async function receiptPng(lines: ReceiptLine[], watermark?: string, logoSrc?: string): Promise<Blob> {
   await document.fonts?.ready
+  const logo = logoSrc ? await loadImage(logoSrc) : null
+  if (logo) lines = [{ kind: 'image', img: logo, height: 120 }, ...lines]
   const measure = document.createElement('canvas').getContext('2d')!
   const h = layout(measure, lines, false)
   const canvas = document.createElement('canvas')

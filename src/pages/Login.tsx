@@ -28,7 +28,7 @@ export function Login() {
     <div className="grid min-h-dvh place-items-center p-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <Logo className="h-24 w-36" />
+          <Logo className="h-32 w-36" />
           <h1 className="mt-4 text-3xl font-bold">Body Perfect Gym</h1>
           <p className="mt-1 text-muted">Domina tu mente para mejorar tu cuerpo</p>
         </div>
