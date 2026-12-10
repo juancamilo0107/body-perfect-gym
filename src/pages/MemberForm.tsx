@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { emptyPaidPlan, PaidPlanFields, savePaidPlan, type PaidPlanDraft } from '../components/PaidPlanModal'
+import { emptyPayNow, payNow, PayNowFields, type PayNowDraft } from '../components/PayNowFields'
 import { Card, Field, Notice, PageHeader, Spinner } from '../components/ui'
 import { isManager } from '../lib/roles'
 import { useSettings } from '../lib/settings'
@@ -57,6 +58,9 @@ export function MemberForm() {
   // Qué hacer con el plan al crear: cobrar hoy, cargar lo que ya pagó, o nada por ahora
   const [planMode, setPlanMode] = useState<'now' | 'before' | 'later'>('now')
   const [paid, setPaid] = useState<PaidPlanDraft>(emptyPaidPlan)
+  const [pay, setPay] = useState<PayNowDraft>(emptyPayNow)
+  const [cashOpen, setCashOpen] = useState<boolean | null>(null)
+  const onCashReady = useCallback((open: boolean) => setCashOpen(open), [])
 
   useEffect(() => {
     supabase
@@ -119,6 +123,11 @@ export function MemberForm() {
     if (doc && !form.document_type) return setError('Escoge el tipo de documento.')
     if (guardianPhone && (guardianPhone.length < 7 || guardianPhone.length > 15)) return setError('El teléfono del acudiente debe tener entre 7 y 15 dígitos.')
 
+    if (isNew && planMode === 'now') {
+      if (cashOpen === false) return setError('No hay caja abierta. Ábrela para cobrar o escoge “Después”.')
+      if (!pay.planId) return setError('Escoge el plan.')
+      if (Number(pay.amount) > 0 && !pay.methodId) return setError('Escoge cómo paga.')
+    }
     if (isNew && planMode === 'before' && !paid.due) return setError('Escribe la fecha en que se le vence lo que ya pagó.')
     setBusy(true)
     if (!confirmed) {
@@ -153,11 +162,14 @@ export function MemberForm() {
       const err = await savePaidPlan(result.data.id, paid)
       if (err) alert(`El usuario quedó creado, pero no se cargó el plan: ${err}`)
     }
-    setBusy(false)
     if (isNew && planMode === 'now') {
-      navigate(`/vender?usuario=${result.data.id}`, { replace: true })
-      return
+      const res = await payNow(result.data.id, pay)
+      setBusy(false)
+      if (res.saleId) return navigate(`/ventas/${res.saleId}`, { replace: true })
+      alert(`El usuario quedó creado, pero no se pudo cobrar: ${res.error}. Cóbralo desde su ficha.`)
+      return navigate(`/usuarios/${result.data.id}`, { replace: true })
     }
+    setBusy(false)
     navigate(`/usuarios/${result.data.id}`, { replace: true })
   }
 
@@ -255,7 +267,7 @@ export function MemberForm() {
                 </button>
               ))}
             </div>
-            {planMode === 'now' && <p className="text-sm text-muted">Al guardar se abre el cobro: escoges el plan (mensualidad, tiquetera…) y si paga en Efectivo o Nequi.</p>}
+            {planMode === 'now' && <PayNowFields draft={pay} onChange={setPay} onCashReady={onCashReady} />}
             {planMode === 'later' && <p className="text-sm text-muted">Se guarda sin plan. Lo cobras después desde su ficha.</p>}
             {planMode === 'before' && <PaidPlanFields draft={paid} onChange={setPaid} />}
           </Card>
