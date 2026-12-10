@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Logo } from '../components/Logo'
-import { Field, Modal, Notice } from '../components/ui'
+import { Field, Modal, Notice, PasswordInput } from '../components/ui'
 import { loginEmail } from '../lib/roles'
 import { supabase } from '../lib/supabase'
 
@@ -45,9 +45,8 @@ export function Login() {
             />
           </Field>
           <Field label="Contraseña">
-            <input
+            <PasswordInput
               className="input"
-              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"

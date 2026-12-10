@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { Logo } from '../components/Logo'
-import { Field, Notice } from '../components/ui'
+import { Field, Notice, PasswordInput } from '../components/ui'
 import { supabase } from '../lib/supabase'
 
 /** Pantalla obligatoria: primer ingreso con contraseña temporal o enlace de recuperación. */
@@ -43,10 +43,10 @@ export function SetPassword() {
         </div>
         <form onSubmit={submit} className="glass space-y-4 p-6">
           <Field label="Nueva contraseña" hint="Mínimo 8 caracteres.">
-            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
+            <PasswordInput className="input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
           </Field>
           <Field label="Repite la contraseña">
-            <input className="input" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
+            <PasswordInput className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
           </Field>
           {error && <Notice kind="error">{error}</Notice>}
           <button className="btn-primary w-full" disabled={busy}>

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { EffectsToggle } from '../components/fx'
-import { Card, Field, Notice, PageHeader } from '../components/ui'
+import { Card, Field, Notice, PageHeader, PasswordInput } from '../components/ui'
 import { LOGIN_DOMAIN, ROLE_LABEL } from '../lib/roles'
 import { callFunction, supabase } from '../lib/supabase'
 
@@ -59,13 +59,13 @@ function ChangePassword({ loginEmail }: { loginEmail: string }) {
       <h2 className="mb-4 text-lg font-semibold">Cambiar contraseña</h2>
       <form onSubmit={submit} className="space-y-4">
         <Field label="Contraseña actual">
-          <input className="input" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
+          <PasswordInput className="input" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
         </Field>
         <Field label="Nueva contraseña" hint="Mínimo 8 caracteres.">
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
+          <PasswordInput className="input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
         </Field>
         <Field label="Repite la nueva contraseña">
-          <input className="input" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
+          <PasswordInput className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
         </Field>
         {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
         <button className="btn-primary" disabled={busy}>

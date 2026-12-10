@@ -30,10 +30,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [recovering, setRecovering] = useState(false)
+  // Para qué cuenta se cargó el perfil: evita mostrar "no está activo" mientras se carga tras entrar
+  const [profileFor, setProfileFor] = useState<string | null>(null)
 
   const loadProfile = useCallback(async (s: Session | null) => {
     if (!s) {
       setProfile(null)
+      setProfileFor(null)
       return
     }
     const { data } = await supabase
@@ -42,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq('id', s.user.id)
       .maybeSingle()
     setProfile(data && data.active ? (data as Profile) : null)
+    setProfileFor(s.user.id)
   }, [])
 
   useEffect(() => {
@@ -67,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile])
 
   const value: AuthState = {
-    loading,
+    loading: loading || (!!session && profileFor !== session.user.id),
     session,
     profile,
     recovering,

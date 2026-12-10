@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Icon } from './Icon'
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
@@ -116,4 +116,23 @@ export function PendingBalance({ amount, className = '' }: { amount: number; cla
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return <p className="px-2 py-8 text-center text-muted">{children}</p>
+}
+
+/** Campo de contraseña con el ojito para ver lo que se escribe */
+export function PasswordInput({ className = 'input', ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="relative">
+      <input {...props} type={show ? 'text' : 'password'} className={`${className} pr-12`} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      <button
+        type="button"
+        className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted hover:text-ink"
+        onClick={() => setShow((v) => !v)}
+        aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        aria-pressed={show}
+      >
+        <Icon name={show ? 'eyeOff' : 'eye'} className="size-5" />
+      </button>
+    </div>
+  )
 }
