@@ -59,6 +59,7 @@ export const num = <T extends Record<string, unknown>>(row: T, keys: (keyof T)[]
 export function rpcMessage(error: { message?: string; code?: string } | null): string {
   if (!error) return ''
   if (error.code === '42501') return error.message || 'No tienes permiso para esta operación.'
-  if (error.message && !error.message.includes('fetch')) return error.message
+  if (error.message && !error.message.includes('fetch'))
+    return error.message.replace(/socios/g, 'usuarios').replace(/socio/g, 'usuario').replace(/Socio/g, 'Usuario')
   return 'No se pudo completar. Revisa la conexión e intenta de nuevo.'
 }

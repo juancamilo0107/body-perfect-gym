@@ -169,7 +169,7 @@ export function Reports() {
                 ))}
               </ul>
             )}
-            <p className="mt-4 text-sm text-muted">Socios nuevos en el rango: <span className="font-semibold text-text">{summary.new_members}</span></p>
+            <p className="mt-4 text-sm text-muted">Usuarios nuevos en el rango: <span className="font-semibold text-text">{summary.new_members}</span></p>
           </Card>
         </div>
       )}
@@ -201,7 +201,7 @@ export function Reports() {
       <Card>
         <h2 className="mb-1 text-lg font-semibold">Historial mensual y metas</h2>
         <p className="mb-3 text-sm text-muted">
-          Meta de ingresos: {history?.income_goal ? formatMoney(history.income_goal) : 'sin definir'} · Meta de socios activos: {history?.active_goal ?? '—'}
+          Meta de ingresos: {history?.income_goal ? formatMoney(history.income_goal) : 'sin definir'} · Meta de usuarios activos: {history?.active_goal ?? '—'}
           <span className="block text-xs">Las metas se cambian en Configuración.</span>
         </p>
         {history === null ? (
@@ -218,7 +218,7 @@ export function Reports() {
                   <th className="text-right">Ganancia</th>
                   <th>Meta de ingresos</th>
                   <th className="text-right">Activos</th>
-                  <th>Meta de socios</th>
+                  <th>Meta de usuarios</th>
                   <th className="text-right">Nuevos</th>
                 </tr>
               </thead>

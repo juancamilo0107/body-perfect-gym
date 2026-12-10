@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { AuthorizeModal } from '../components/AuthorizeModal'
 import { Icon } from '../components/Icon'
@@ -9,6 +9,7 @@ import { formatDate, formatMoney } from '../lib/format'
 import { planDuration } from '../lib/members'
 import { isManager } from '../lib/roles'
 import { num, rpcMessage, type PaymentRow, type SaleItemRow, type SaleRow } from '../lib/sales'
+import { copyImage, downloadBlob, receiptPng, shareImage, type ReceiptLine } from '../lib/receiptImage'
 import { useSettings } from '../lib/settings'
 import { supabase } from '../lib/supabase'
 
@@ -31,7 +32,10 @@ export function Receipt() {
   const { settings } = useSettings()
   const [data, setData] = useState<Data | null | undefined>(undefined)
   const [modal, setModal] = useState<'pay' | 'void' | { voidPayment: PaymentRow } | null>(null)
+  const [params, setParams] = useSearchParams()
   const [msg, setMsg] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [imgBusy, setImgBusy] = useState(false)
   const [pendingVoid, setPendingVoid] = useState<{ kind: 'sale' | 'payment'; id: string; reason: string; summary: string } | null>(null)
   const manager = isManager(profile?.role)
 
@@ -69,6 +73,14 @@ export function Receipt() {
     load()
   }, [load])
 
+  // Desde el Historial: abre de una vez la anulación
+  useEffect(() => {
+    if (data && params.get('anular') === '1') {
+      if (data.sale.status === 'active') setModal('void')
+      setParams({}, { replace: true })
+    }
+  }, [data, params, setParams])
+
   if (data === undefined) return <Spinner />
   if (data === null) return <EmptyState>Venta no encontrada.</EmptyState>
 
@@ -83,7 +95,7 @@ export function Receipt() {
     `*${settings?.name ?? 'Body Perfect Gym'}*`,
     `Comprobante interno N.° ${sale.receipt_number}${voided ? ' (ANULADO)' : ''}`,
     `Fecha: ${dateTime(sale.created_at)}`,
-    member ? `Socio: ${member.full_name}` : '',
+    member ? `Usuario: ${member.full_name}` : '',
     '',
     ...items.map((i) => `• ${i.description}${i.quantity > 1 ? ` x${i.quantity}` : ''}: ${formatMoney(i.line_total)}`),
     sale.promotion_discount > 0 ? `Promoción ${sale.promotion_name}: −${formatMoney(sale.promotion_discount)}` : '',
@@ -98,19 +110,80 @@ export function Receipt() {
     .filter((l, i, arr) => l !== '' || (arr[i - 1] ?? '') !== '')
     .join('\n')
   const waUrl = member ? `https://wa.me/57${member.phone}?text=${encodeURIComponent(whatsappText)}` : null
+  const waChat = member ? `https://wa.me/57${member.phone}` : null
+  const fileName = `comprobante-${sale.receipt_number}.png`
+
+  const imageLines: ReceiptLine[] = [
+    { kind: 'title', text: settings?.name ?? 'Body Perfect Gym' },
+    ...(settings?.address ? [{ kind: 'center' as const, text: settings.address, muted: true }] : []),
+    ...(settings?.phone ? [{ kind: 'center' as const, text: `Tel. ${settings.phone}`, muted: true }] : []),
+    { kind: 'gap' },
+    { kind: 'center', text: `Comprobante interno N.° ${sale.receipt_number}`, bold: true },
+    { kind: 'center', text: dateTime(sale.created_at), muted: true },
+    ...(voided ? [{ kind: 'center' as const, text: 'ANULADO', bold: true, color: '#dc2626' }] : []),
+    { kind: 'rule' },
+    ...(member
+      ? [
+          { kind: 'row' as const, left: `Usuario: ${member.full_name}` },
+          ...(member.document_number ? [{ kind: 'row' as const, left: `Documento: ${member.document_type ?? ''} ${member.document_number}`, muted: true }] : []),
+          { kind: 'rule' as const },
+        ]
+      : []),
+    ...items.map((i): ReceiptLine => ({
+      kind: 'row',
+      left: `${i.description}${i.duration_unit && i.duration_qty ? ` (${planDuration({ duration_unit: i.duration_unit, duration_qty: i.duration_qty })}${i.quantity > 1 ? ` × ${i.quantity}` : ''})` : i.quantity > 1 ? ` × ${i.quantity}` : ''}`,
+      right: formatMoney(i.line_total),
+    })),
+    ...dues.filter((d) => d.status === 'active').map((d): ReceiptLine => ({ kind: 'text', text: `Vigencia: ${formatDate(d.start_date)} → vence ${formatDate(d.due_date)}`, muted: true, small: true })),
+    { kind: 'rule' },
+    ...(sale.discount > 0 || sale.promotion_discount > 0 ? [{ kind: 'row' as const, left: 'Subtotal', right: formatMoney(sale.subtotal), muted: true }] : []),
+    ...(sale.promotion_discount > 0 ? [{ kind: 'row' as const, left: `Promoción (${sale.promotion_name})`, right: `−${formatMoney(sale.promotion_discount)}`, muted: true }] : []),
+    ...(sale.discount > 0 ? [{ kind: 'row' as const, left: 'Descuento', right: `−${formatMoney(sale.discount)}`, muted: true }] : []),
+    { kind: 'row', left: 'Total', right: formatMoney(sale.total), bold: true, big: true },
+    { kind: 'rule' },
+    ...activePays.map((p): ReceiptLine => ({ kind: 'row', left: `${p.method_name}${p.is_installment ? ' (abono)' : ''}`, right: formatMoney(p.amount) })),
+    ...(activePays.length === 0 ? [{ kind: 'text' as const, text: 'Sin pagos.', muted: true }] : []),
+    balance > 0
+      ? { kind: 'row', left: 'Saldo pendiente', right: formatMoney(balance), bold: true, color: '#dc2626' }
+      : { kind: 'row', left: 'Saldo', right: formatMoney(0), bold: true },
+    ...(lastDue ? [{ kind: 'gap' as const }, { kind: 'center' as const, text: `Vence: ${formatDate(lastDue)}`, bold: true, color: '#7C5CFF' }] : []),
+    { kind: 'rule' },
+    { kind: 'center', text: 'Comprobante interno. No es factura.', muted: true },
+  ]
+
+  async function sendImage() {
+    if (imgBusy) return
+    setImgBusy(true)
+    setCopied(false)
+    const blobPromise = receiptPng(imageLines, voided ? 'ANULADO' : undefined)
+    // Tablet o celular: menú Compartir con WhatsApp
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      const res = await shareImage(await blobPromise, fileName)
+      if (res !== 'unsupported') return setImgBusy(false)
+    }
+    // Computador: copiar y pegar en el chat
+    const ok = await copyImage(blobPromise)
+    setImgBusy(false)
+    if (ok) return setCopied(true)
+    downloadBlob(await blobPromise, fileName)
+    setMsg('Este navegador no deja copiar imágenes. Se descargó la imagen para adjuntarla en WhatsApp.')
+  }
 
   return (
     <>
       <div className="no-print mb-4 flex flex-wrap gap-2">
         {member && (
-          <Link to={`/socios/${member.id}`} className="btn-ghost">← Ficha del socio</Link>
+          <Link to={`/usuarios/${member.id}`} className="btn-ghost">← Ficha del usuario</Link>
         )}
         <button type="button" className="btn-ghost" onClick={() => window.print()}>
           <Icon name="receipt" className="size-4" /> Imprimir
         </button>
+        <button type="button" className="btn border border-wa/50 bg-wa/10 text-wa" onClick={sendImage} disabled={imgBusy}>
+          <Icon name="whatsapp" className="size-4" /> {imgBusy ? 'Creando imagen…' : 'Comprobante en imagen'}
+        </button>
         {waUrl && (
-          <a href={waUrl} target="_blank" rel="noreferrer" className="btn border border-wa/50 bg-wa/10 text-wa">
-            <Icon name="whatsapp" className="size-4" /> Enviar por WhatsApp
+          <a href={waUrl} target="_blank" rel="noreferrer" className="btn-ghost">
+            Enviar como texto
           </a>
         )}
         {balance > 0 && (
@@ -121,6 +194,14 @@ export function Receipt() {
         )}
       </div>
       {msg && <div className="no-print mb-4"><Notice kind="ok">{msg}</Notice></div>}
+      {copied && (
+        <div className="no-print mb-4">
+          <Notice kind="ok">
+            Imagen copiada. Abre el chat y pégala (Ctrl+V o mantener presionado → Pegar).{' '}
+            {waChat && <a href={waChat} target="_blank" rel="noreferrer" className="font-semibold underline">Abrir chat de {member?.full_name.split(' ')[0]}</a>}
+          </Notice>
+        </div>
+      )}
 
       <article className="receipt glass mx-auto max-w-md p-6">
         <header className="border-b border-dashed border-line pb-4 text-center">
@@ -134,7 +215,7 @@ export function Receipt() {
 
         {member && (
           <section className="border-b border-dashed border-line py-3 text-sm">
-            <p><span className="text-muted">Socio:</span> {member.full_name}</p>
+            <p><span className="text-muted">Usuario:</span> {member.full_name}</p>
             {member.document_number && <p><span className="text-muted">Documento:</span> {member.document_type} {member.document_number}</p>}
             <p><span className="text-muted">Teléfono:</span> {member.phone}</p>
           </section>
@@ -212,7 +293,7 @@ export function Receipt() {
           onConfirm={async (reason) => {
             if (!manager) {
               setModal(null)
-              setPendingVoid({ kind: 'sale', id: sale.id, reason, summary: `Anular venta N.° ${sale.receipt_number} de ${member?.full_name ?? 'sin socio'} por ${formatMoney(sale.total)}` })
+              setPendingVoid({ kind: 'sale', id: sale.id, reason, summary: `Anular venta N.° ${sale.receipt_number} de ${member?.full_name ?? 'sin usuario'} por ${formatMoney(sale.total)}` })
               return null
             }
             const err = await runVoid('sale', sale.id, reason, null)

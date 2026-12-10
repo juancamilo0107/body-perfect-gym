@@ -4,12 +4,12 @@ import { useAuth } from '../auth/AuthContext'
 import { AuthorizeModal } from '../components/AuthorizeModal'
 import { Icon } from '../components/Icon'
 import { Badge, Card, Field, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
-import { newKey, planDueDate, todayBogota } from '../lib/dates'
+import { addDays, newKey, planDueDate, todayBogota } from '../lib/dates'
 import { formatDate, formatMoney } from '../lib/format'
 import { normalizeSearch, STATUS_LABEL, STATUS_TONE, type MemberOverview, type Plan } from '../lib/members'
 import { useOpenSession } from '../lib/cash'
 import { toProduct, type Product } from '../lib/products'
-import { promoDetail, toPromotion, type Promotion } from '../lib/promotions'
+import { PROMO_SELECT, promoDetail, promoLeft, toPromotion, withUsage, type Promotion } from '../lib/promotions'
 import { isManager } from '../lib/roles'
 import { rpcMessage, type PaymentMethod } from '../lib/sales'
 import { supabase } from '../lib/supabase'
@@ -24,6 +24,7 @@ interface PaymentDraft {
 }
 
 const digits = (v: string) => v.replace(/\D/g, '')
+const promoCovers = (p: Promotion, planId: string) => p.plan_ids.length === 0 || p.plan_ids.includes(planId)
 
 export function Sell() {
   const { profile } = useAuth()
@@ -35,7 +36,7 @@ export function Sell() {
   const [members, setMembers] = useState<MemberOverview[] | null>(null)
   const [plans, setPlans] = useState<Plan[]>([])
   const [methods, setMethods] = useState<PaymentMethod[]>([])
-  const [memberId, setMemberId] = useState(params.get('socio') ?? '')
+  const [memberId, setMemberId] = useState(params.get('usuario') ?? '')
   const [query, setQuery] = useState('')
   const [items, setItems] = useState<ItemDraft[]>([])
   const [discount, setDiscount] = useState('')
@@ -43,6 +44,7 @@ export function Sell() {
   const [payments, setPayments] = useState<PaymentDraft[]>([])
   const [paymentsTouched, setPaymentsTouched] = useState(false)
   const [notes, setNotes] = useState('')
+  const [startDate, setStartDate] = useState('')
   const [promos, setPromos] = useState<Promotion[]>([])
   const [promoId, setPromoId] = useState('')
   const [authId, setAuthId] = useState<string | null>(null)
@@ -61,18 +63,26 @@ export function Sell() {
       supabase.from('plans').select('*').eq('active', true).order('sort_order'),
       supabase.from('payment_methods').select('*').eq('active', true).order('sort_order'),
       supabase.from('products').select('*').eq('active', true).order('name'),
-      supabase.from('promotions').select('*').eq('active', true).lte('starts_on', todayBogota()).gte('ends_on', todayBogota()).order('name'),
-    ]).then(([m, p, pm, prod, pr]) => {
-      setProducts((prod.data ?? []).map(toProduct))
-      setPromos((pr.data ?? []).map(toPromotion))
+      supabase.from('promotions').select(PROMO_SELECT).eq('active', true).lte('starts_on', todayBogota()).gte('ends_on', todayBogota()).order('name'),
+    ]).then(async ([m, p, pm, prod, pr]) => {
+      const productList = (prod.data ?? []).map(toProduct)
+      setProducts(productList)
+      const promoList = await withUsage((pr.data ?? []).map(toPromotion), supabase)
+      setPromos(promoList.filter((x) => promoLeft(x) !== 0))
       setMembers((m.data ?? []).map((x) => ({ ...x, balance: Number(x.balance) })) as MemberOverview[])
       const planList = (p.data ?? []).map((x) => ({ ...x, price: Number(x.price) })) as Plan[]
       setPlans(planList)
       const methodList = (pm.data ?? []) as PaymentMethod[]
       setMethods(methodList)
       const wanted = params.get('plan')
-      const initial = planList.find((x) => x.id === wanted) ?? planList.find((x) => x.name === 'Mensualidad sin asesoría') ?? planList[0]
-      if (initial) setItems([{ planId: initial.id, periods: 1 }])
+      const wantedProduct = params.get('producto')
+      if (wantedProduct && productList.some((x) => x.id === wantedProduct)) {
+        // Venta de producto: sin plan por defecto
+        setProductItems([{ productId: wantedProduct, qty: 1 }])
+      } else {
+        const initial = planList.find((x) => x.id === wanted) ?? planList.find((x) => x.name === 'Mensualidad sin asesoría') ?? planList[0]
+        if (initial) setItems([{ planId: initial.id, periods: 1 }])
+      }
       const cash = methodList.find((x) => x.is_cash) ?? methodList[0]
       if (cash) setPayments([{ methodId: cash.id, amount: '' }])
     })
@@ -94,7 +104,7 @@ export function Sell() {
     let planDiff = 0
     for (const it of items) {
       const plan = plans.find((p) => p.id === it.planId)
-      if (!plan || (promo.plan_id && promo.plan_id !== plan.id)) continue
+      if (!plan || !promoCovers(promo, plan.id)) continue
       applicable += plan.price * it.periods
       if (promo.kind === 'promo_plan' && promo.value < plan.price) planDiff += (plan.price - promo.value) * it.periods
     }
@@ -102,10 +112,10 @@ export function Sell() {
     if (promo.kind === 'fixed') return Math.min(promo.value, applicable)
     return planDiff
   }, [promo, items, plans])
-  const promoApplies = !promo || items.some((it) => !promo.plan_id || promo.plan_id === it.planId)
+  const promoApplies = !promo || items.some((it) => promoCovers(promo, it.planId))
   const total = Math.max(subtotal - discountN - promoDiscount, 0)
 
-  // Si cambia el descuento o el socio, la autorización anterior ya no sirve
+  // Si cambia el descuento o el usuario, la autorización anterior ya no sirve
   useEffect(() => {
     setAuthId(null)
   }, [discountN, memberId])
@@ -126,18 +136,26 @@ export function Sell() {
     if (!paymentsTouched) setPayments((ps) => (ps.length ? [{ ...ps[0], amount: total ? String(total) : '' }, ...ps.slice(1)] : ps))
   }, [total, paymentsTouched])
 
+  // Inicio automático: el día siguiente al vencimiento vigente o hoy
+  const autoStart = member?.due_date && member.due_date > todayBogota() ? member.due_date : todayBogota()
+  const minStart = addDays(todayBogota(), -60)
+  const maxStart = addDays(todayBogota(), 90)
+
   // Vista previa de fechas: misma regla que la base de datos
   const preview = useMemo(() => {
     if (!member) return []
     const today = todayBogota()
-    let start = member.due_date && member.due_date > today ? member.due_date : today
-    const rows: { plan: string; start: string; due: string }[] = []
+    let start = startDate || autoStart
+    const tStart = startDate || today
+    const rows: { plan: string; start: string; due: string; entries?: number | null }[] = []
     for (const it of items) {
       const plan = plans.find((p) => p.id === it.planId)
       if (!plan) continue
       for (let i = 0; i < it.periods; i++) {
-        if (plan.duration_unit === 'days' && plan.duration_qty === 1) {
-          rows.push({ plan: plan.name, start: today, due: planDueDate(today, 'days', 1) })
+        if (plan.kind === 'tickets') {
+          rows.push({ plan: plan.name, start: tStart, due: planDueDate(tStart, plan.duration_unit, plan.duration_qty), entries: plan.entries })
+        } else if (plan.duration_unit === 'days' && plan.duration_qty === 1) {
+          rows.push({ plan: plan.name, start: tStart, due: planDueDate(tStart, 'days', 1) })
         } else {
           const due = planDueDate(start, plan.duration_unit, plan.duration_qty)
           rows.push({ plan: plan.name, start, due })
@@ -146,7 +164,7 @@ export function Sell() {
       }
     }
     return rows
-  }, [member, items, plans])
+  }, [member, items, plans, startDate, autoStart])
 
   const results = useMemo(() => {
     if (!members || !query.trim()) return []
@@ -165,13 +183,14 @@ export function Sell() {
     if (!session) return setError('No hay caja abierta. Abre la caja antes de cobrar.')
     setError('')
     if (items.length === 0 && productLines.length === 0) return setError('Agrega al menos un plan o producto.')
-    if (items.length > 0 && !member) return setError('Escoge el socio para cobrar el plan.')
+    if (items.length > 0 && !member) return setError('Escoge el usuario para cobrar el plan.')
     if (discountN + promoDiscount > subtotal) return setError('Los descuentos no pueden ser mayores que el valor.')
+    if (startDate && (startDate < minStart || startDate > maxStart)) return setError('La fecha de inicio debe estar entre 60 días atrás y 90 días adelante.')
     if (!promoApplies) return setError('La promoción no aplica a los planes escogidos.')
     if (discountN > 0 && !discountReason.trim()) return setError('Escribe el motivo del descuento.')
     const pays = payments.filter((p) => Number(digits(p.amount)) > 0).map((p) => ({ method_id: p.methodId, amount: Number(digits(p.amount)) }))
     if (paid > total) return setError('Los pagos superan el total.')
-    if (!member && paid < total) return setError('Una venta sin socio debe pagarse completa.')
+    if (!member && paid < total) return setError('Una venta sin usuario debe pagarse completa.')
     if (pays.length === 0 && !approved && !confirm('No registraste ningún pago. Todo el valor quedará pendiente. ¿Continuar?')) return
     if (discountN > 0 && !manager && !auth) {
       setAuthorizing('discount')
@@ -197,6 +216,7 @@ export function Sell() {
       p_promotion_id: promo?.id ?? null,
       p_authorization_id: discountN > 0 && !manager ? auth : null,
       p_stock_authorization_id: shortages.length > 0 && !manager ? stockAuth : null,
+      p_start_date: items.length > 0 && startDate ? startDate : null,
     })
     if (error) {
       setBusy(false)
@@ -223,7 +243,7 @@ export function Sell() {
       <form onSubmit={submit} className="grid gap-5 lg:grid-cols-[1fr_24rem]">
         <div className="space-y-5">
           <Card>
-            <h2 className="mb-3 text-lg font-semibold">Socio</h2>
+            <h2 className="mb-3 text-lg font-semibold">Usuario</h2>
             {member ? (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-1">
@@ -251,12 +271,12 @@ export function Sell() {
                     </li>
                   ))}
                 </ul>
-                {query.trim() && results.length === 0 && <p className="mt-2 text-sm text-muted">No se encontró. Créalo primero en Socios → Nuevo socio.</p>}
-                <p className="mt-2 text-xs text-muted">Para vender solo productos no hace falta escoger socio.</p>
+                {query.trim() && results.length === 0 && <p className="mt-2 text-sm text-muted">No se encontró. Créalo primero en Usuarios → Nuevo usuario.</p>}
+                <p className="mt-2 text-xs text-muted">Para vender solo productos no hace falta escoger usuario.</p>
               </>
             )}
             {member && member.balance > 0 && (
-              <p className="mt-3 text-sm text-danger">Este socio tiene saldo pendiente de cobros anteriores. Puedes abonarlo desde su ficha.</p>
+              <p className="mt-3 text-sm text-danger">Este usuario tiene saldo pendiente de cobros anteriores. Puedes abonarlo desde su ficha.</p>
             )}
           </Card>
 
@@ -271,7 +291,7 @@ export function Sell() {
                       <Field label="Plan">
                         <select className="input" value={it.planId} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, planId: e.target.value } : x)))}>
                           {plans.map((p) => (
-                            <option key={p.id} value={p.id}>{p.name} · {formatMoney(p.price)}</option>
+                            <option key={p.id} value={p.id}>{p.name} · {formatMoney(p.price)}{p.kind === 'tickets' ? ` · ${p.entries} entradas` : ''}</option>
                           ))}
                         </select>
                       </Field>
@@ -303,8 +323,18 @@ export function Sell() {
                 {preview.map((r, i) => (
                   <p key={i}>
                     <span className="text-muted">{r.plan}:</span> desde {formatDate(r.start)} · vence <strong>{formatDate(r.due)}</strong>
+                    {r.entries ? ` · ${r.entries} entradas` : ''}
                   </p>
                 ))}
+                {member?.status !== 'active' && preview.some((r) => r.start > todayBogota()) && <p className="mt-1 text-xs text-muted">Pago adelantado: el usuario cuenta como activo desde ya.</p>}
+              </div>
+            )}
+            {items.length > 0 && member && (
+              <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                <Field label="Fecha de inicio" hint={startDate ? undefined : `Automática: ${formatDate(autoStart)}`}>
+                  <input className="input" type="date" min={minStart} max={maxStart} value={startDate || autoStart} onChange={(e) => setStartDate(e.target.value === autoStart ? '' : e.target.value)} />
+                </Field>
+                {startDate && <button type="button" className="btn-ghost" onClick={() => setStartDate('')}>Usar automática</button>}
               </div>
             )}
           </Card>
@@ -366,7 +396,10 @@ export function Sell() {
               <select className="input" value={promoId} onChange={(e) => setPromoId(e.target.value)}>
                 <option value="">Sin promoción</option>
                 {promos.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name} · {promoDetail(p, plans.find((x) => x.id === p.plan_id)?.name)}</option>
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {promoDetail(p, p.plan_ids.length === 1 ? plans.find((x) => x.id === p.plan_ids[0])?.name : undefined)}
+                    {promoLeft(p) != null ? ` · quedan ${promoLeft(p)} cupos` : ''}
+                  </option>
                 ))}
               </select>
               {!promoApplies && <p className="mt-2 text-sm text-danger">Esta promoción no aplica a los planes escogidos.</p>}
@@ -445,7 +478,7 @@ export function Sell() {
               <span className="text-muted">{balance > 0 ? 'Queda pendiente' : balance < 0 ? 'Pagos de más' : 'Saldo'}</span>
               <span className={`money text-lg font-bold ${balance > 0 || balance < 0 ? 'text-danger' : 'text-ok'}`}>{formatMoney(Math.abs(balance))}</span>
             </div>
-            {balance > 0 && <p className="mt-1 text-xs text-muted">El socio puede entrenar con saldo pendiente. Quedará marcado en rojo.</p>}
+            {balance > 0 && <p className="mt-1 text-xs text-muted">El usuario puede entrenar con saldo pendiente. Quedará marcado en rojo.</p>}
 
             <div className="mt-4">
               <Field label="Nota (opcional)">

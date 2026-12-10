@@ -10,6 +10,8 @@ import { Authorizations } from './pages/Authorizations'
 import { Cash } from './pages/Cash'
 import { Clock } from './pages/Clock'
 import { Expenses } from './pages/Expenses'
+import { History } from './pages/History'
+import { Import } from './pages/Import'
 import { Expirations } from './pages/Expirations'
 import { Home } from './pages/Home'
 import { InitialLoad } from './pages/InitialLoad'
@@ -58,14 +60,15 @@ function Gate() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
-            <Route path="socios" element={<Members />} />
-            <Route path="socios/nuevo" element={<MemberForm />} />
-            <Route path="socios/:id" element={<MemberDetail />} />
-            <Route path="socios/:id/editar" element={<MemberForm />} />
+            <Route path="usuarios" element={<Members />} />
+            <Route path="usuarios/nuevo" element={<MemberForm />} />
+            <Route path="usuarios/:id" element={<MemberDetail />} />
+            <Route path="usuarios/:id/editar" element={<MemberForm />} />
             <Route path="vencimientos" element={<Expirations />} />
             <Route path="vender" element={<Sell />} />
             <Route path="ventas/:id" element={<Receipt />} />
             <Route path="caja" element={<Cash />} />
+            <Route path="historial" element={<History />} />
             <Route path="productos" element={<Products />} />
             <Route path="reloj" element={<Clock />} />
             <Route path="mis-turnos" element={<MyShifts />} />
@@ -76,8 +79,9 @@ function Gate() {
             <Route path="autorizaciones" element={<ManagersOnly><Authorizations /></ManagersOnly>} />
             <Route path="promociones" element={<ManagersOnly><Promotions /></ManagersOnly>} />
             <Route path="rifa" element={<ManagersOnly><Raffle /></ManagersOnly>} />
+            <Route path="importar" element={<ManagersOnly><Import /></ManagersOnly>} />
             <Route path="carga-inicial" element={<ManagersOnly><InitialLoad /></ManagersOnly>} />
-            <Route path="usuarios" element={<ManagersOnly><Users /></ManagersOnly>} />
+            <Route path="personal" element={<ManagersOnly><Users /></ManagersOnly>} />
             <Route path="configuracion" element={<ManagersOnly><Settings /></ManagersOnly>} />
             <Route path="mi-cuenta" element={<Account />} />
             <Route path="*" element={<Navigate to="/" replace />} />

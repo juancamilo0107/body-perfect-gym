@@ -135,17 +135,17 @@ export function MemberForm() {
       : await supabase.from('members').update(values).eq('id', id!).select('id').single()
     setBusy(false)
     if (result.error) {
-      setError(result.error.code === '23505' ? 'Ya existe otro socio con ese número de documento.' : 'No se pudo guardar el socio.')
+      setError(result.error.code === '23505' ? 'Ya existe otro usuario con ese número de documento.' : 'No se pudo guardar el usuario.')
       return
     }
-    navigate(`/socios/${result.data.id}`, { replace: true })
+    navigate(`/usuarios/${result.data.id}`, { replace: true })
   }
 
   if (loading) return <Spinner />
 
   return (
     <>
-      <PageHeader title={isNew ? 'Nuevo socio' : 'Editar socio'} subtitle="Solo el nombre y el teléfono son obligatorios." />
+      <PageHeader title={isNew ? 'Nuevo usuario' : 'Editar usuario'} subtitle="Solo el nombre y el teléfono son obligatorios." />
       <form onSubmit={(e) => submit(e)} className="space-y-5">
         <Card>
           <div className="grid gap-4 md:grid-cols-2">
@@ -201,11 +201,11 @@ export function MemberForm() {
 
         {duplicates && duplicates.length > 0 && (
           <Notice kind="error">
-            <p className="font-semibold">Ya hay socios con el mismo teléfono o documento:</p>
+            <p className="font-semibold">Ya hay usuarios con el mismo teléfono o documento:</p>
             <ul className="my-2 space-y-1">
               {duplicates.map((d) => (
                 <li key={d.id}>
-                  <Link to={`/socios/${d.id}`} className="underline">{d.full_name}</Link> · {d.phone}
+                  <Link to={`/usuarios/${d.id}`} className="underline">{d.full_name}</Link> · {d.phone}
                   {d.document_number ? ` · Doc. ${d.document_number}` : ''}
                 </li>
               ))}
@@ -217,7 +217,7 @@ export function MemberForm() {
         {error && <Notice kind="error">{error}</Notice>}
 
         <div className="flex flex-wrap gap-3">
-          <button className="btn-primary min-w-40" disabled={busy}>{busy ? 'Guardando…' : 'Guardar socio'}</button>
+          <button className="btn-primary min-w-40" disabled={busy}>{busy ? 'Guardando…' : 'Guardar usuario'}</button>
           <button type="button" className="btn-ghost" onClick={() => navigate(-1)}>Cancelar</button>
         </div>
       </form>

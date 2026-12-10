@@ -17,6 +17,7 @@ const STATUS_TONE: Record<AuthorizationRow['status'], BadgeTone> = {
 export function Authorizations() {
   const { profile } = useAuth()
   const isOwner = profile?.role === 'owner'
+  const canDecide = profile?.role === 'owner' || profile?.role === 'admin'
   const [rows, setRows] = useState<AuthorizationRow[] | null>(null)
   const [names, setNames] = useState<Record<string, string>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -56,7 +57,7 @@ export function Authorizations() {
 
   return (
     <>
-      <PageHeader title="Autorizaciones" subtitle={isOwner ? 'Aprueba o rechaza lo que pide el personal. Se actualiza solo.' : 'Historial de autorizaciones del dueño.'} />
+      <PageHeader title="Autorizaciones" subtitle={canDecide ? 'Aprueba o rechaza lo que pide el personal. Se actualiza solo.' : 'Historial de autorizaciones del dueño.'} />
       {msg && <div className="mb-4"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
@@ -75,7 +76,7 @@ export function Authorizations() {
                     </div>
                     <p className="mt-2 font-semibold">{r.summary}</p>
                     <p className="text-sm"><span className="text-muted">Motivo:</span> {r.reason}</p>
-                    {isOwner && (
+                    {canDecide && (
                       <div className="mt-3 grid grid-cols-2 gap-2">
                         <button type="button" className="btn-danger" disabled={busyId === r.id} onClick={() => decide(r, false)}>Rechazar</button>
                         <button type="button" className="btn-primary" disabled={busyId === r.id} onClick={() => decide(r, true)}>Aprobar</button>

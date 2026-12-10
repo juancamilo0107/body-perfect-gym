@@ -96,10 +96,10 @@ export function Expirations() {
       {!data ? (
         <Spinner />
       ) : shown.length === 0 ? (
-        <Card><EmptyState>No hay socios en este filtro.</EmptyState></Card>
+        <Card><EmptyState>No hay usuarios en este filtro.</EmptyState></Card>
       ) : (
         <>
-          <p className="mb-3 text-sm text-muted">{shown.length} {shown.length === 1 ? 'socio' : 'socios'}</p>
+          <p className="mb-3 text-sm text-muted">{shown.length} {shown.length === 1 ? 'usuario' : 'usuarios'}</p>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((m) => (
               <DueMemberCard key={m.id} member={m} reminded={data.reminded.has(`${m.id}|${m.due_date}`)} onWhatsApp={() => whatsapp(m)} />

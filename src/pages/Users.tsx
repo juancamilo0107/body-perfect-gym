@@ -27,8 +27,9 @@ export function Users() {
 
   if (!profile) return null
   const isOwner = profile.role === 'owner'
-  const canManage = (u: Profile) => u.role !== 'owner' && (isOwner || u.role === 'reception' || u.role === 'trainer')
-  const assignable: Role[] = isOwner ? ['admin', 'reception', 'trainer'] : ['reception', 'trainer']
+  // El Administrador maneja a todo el personal, menos al Dueño
+  const canManage = (u: Profile) => u.role !== 'owner'
+  const assignable: Role[] = ['admin', 'reception', 'trainer']
 
   const active = users?.filter((u) => u.active) ?? []
   const inactive = users?.filter((u) => !u.active) ?? []
@@ -62,11 +63,11 @@ export function Users() {
   return (
     <>
       <PageHeader
-        title="Usuarios"
-        subtitle="Cada persona del equipo entra con su propio usuario."
+        title="Personal"
+        subtitle="Cada persona del equipo entra con su propio usuario y contraseña."
         actions={
           <button type="button" className="btn-primary" onClick={() => setEditing({ kind: 'create' })}>
-            <Icon name="plus" /> Nuevo usuario
+            <Icon name="plus" /> Agregar persona
           </button>
         }
       />
@@ -91,11 +92,11 @@ export function Users() {
         </div>
       )}
 
-      <Modal title="Nuevo usuario" open={editing?.kind === 'create'} onClose={() => setEditing(null)}>
+      <Modal title="Agregar persona" open={editing?.kind === 'create'} onClose={() => setEditing(null)}>
         <CreateUserForm roles={assignable} onDone={() => { setEditing(null); load() }} />
       </Modal>
       {editing?.kind === 'edit' && (
-        <Modal title="Editar usuario" open onClose={() => setEditing(null)}>
+        <Modal title="Editar persona" open onClose={() => setEditing(null)}>
           <EditUserForm user={editing.user} roles={assignable} selfId={profile.id} onDone={() => { setEditing(null); load() }} />
         </Modal>
       )}
@@ -156,7 +157,7 @@ function CreateUserForm({ roles, onDone }: { roles: Role[]; onDone: () => void }
         <input className="input" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
       </Field>
       {error && <Notice kind="error">{error}</Notice>}
-      <button className="btn-primary w-full" disabled={busy}>{busy ? 'Creando…' : 'Crear usuario'}</button>
+      <button className="btn-primary w-full" disabled={busy}>{busy ? 'Creando…' : 'Crear acceso'}</button>
     </form>
   )
 }
@@ -218,7 +219,7 @@ function EditUserForm({ user, roles, selfId, onDone }: { user: Profile; roles: R
               if (confirm(`¿Desactivar a ${user.full_name}? Ya no podrá entrar al sistema. Su historial se conserva.`)) save({ active: false })
             }}
           >
-            Desactivar usuario
+            Desactivar acceso
           </button>
         ) : (
           <button type="button" className="btn-ghost w-full" disabled={busy} onClick={() => save({ active: true })}>

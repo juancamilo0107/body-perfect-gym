@@ -43,11 +43,11 @@ export function Members() {
   return (
     <>
       <PageHeader
-        title="Socios"
+        title="Usuarios"
         subtitle={members ? `${members.length} registrados` : undefined}
         actions={
-          <Link to="/socios/nuevo" className="btn-primary">
-            <Icon name="plus" /> Nuevo socio
+          <Link to="/usuarios/nuevo" className="btn-primary">
+            <Icon name="plus" /> Nuevo usuario
           </Link>
         }
       />
@@ -77,12 +77,12 @@ export function Members() {
         {members === null ? (
           <Spinner />
         ) : shown.length === 0 ? (
-          <EmptyState>{members.length === 0 ? 'Aún no hay socios registrados.' : 'No hay socios con ese criterio.'}</EmptyState>
+          <EmptyState>{members.length === 0 ? 'Aún no hay usuarios registrados.' : 'No hay usuarios con ese criterio.'}</EmptyState>
         ) : (
           <ul className="divide-y divide-line">
             {shown.map((m) => (
               <li key={m.id}>
-                <Link to={`/socios/${m.id}`} className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 rounded-xl px-3 py-3 transition hover:bg-violet/5">
+                <Link to={`/usuarios/${m.id}`} className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 rounded-xl px-3 py-3 transition hover:bg-violet/5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{m.full_name}</p>
                     <p className="text-sm text-muted">
@@ -91,6 +91,8 @@ export function Members() {
                     </p>
                   </div>
                   <PendingBalance amount={m.balance} />
+                  {m.starts_on && <Badge tone="cyan">Empieza {formatDate(m.starts_on)}</Badge>}
+                  {m.entries_left != null && <Badge tone="violet">{m.entries_left} entradas</Badge>}
                   {m.due_date && (
                     <span className={`text-sm ${m.status === 'expired' ? 'text-danger' : 'text-muted'}`}>
                       {m.status === 'expired' ? 'Venció' : 'Vence'} {formatDate(m.due_date)}

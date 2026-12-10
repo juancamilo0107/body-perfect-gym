@@ -69,7 +69,7 @@ export function Raffle() {
 
   return (
     <>
-      <PageHeader title="Rifa mensual" subtitle="Un ganador al azar entre los socios activos. Premio: Mensualidad de cortesía." />
+      <PageHeader title="Rifa mensual" subtitle="Un ganador al azar entre los usuarios activos. Premio: Mensualidad de cortesía." />
       {msg && <div className="mb-4"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
 
       <Card className="mb-5 text-center">
@@ -77,8 +77,8 @@ export function Raffle() {
         {current ? (
           <>
             <p className="mt-3 text-sm text-muted">Ganador</p>
-            <Link to={`/socios/${current.winner_member_id}`} className="font-display block text-3xl font-bold text-cyan hover:underline">{current.winner_name}</Link>
-            <p className="mt-1 text-sm text-muted">Entre {current.participants} socios activos · {formatDateTime(current.drawn_at)}</p>
+            <Link to={`/usuarios/${current.winner_member_id}`} className="font-display block text-3xl font-bold text-cyan hover:underline">{current.winner_name}</Link>
+            <p className="mt-1 text-sm text-muted">Entre {current.participants} usuarios activos · {formatDateTime(current.drawn_at)}</p>
             <div className="mt-4">
               {current.prize_membership_id ? (
                 <Badge tone="ok">Premio registrado</Badge>
@@ -103,7 +103,7 @@ export function Raffle() {
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold capitalize">{monthLabel(r.raffle_month)}</p>
                   <p className="text-sm text-muted">
-                    <Link to={`/socios/${r.winner_member_id}`} className="text-cyan">{r.winner_name}</Link> · {r.participants} participantes · rifó {names[r.drawn_by] ?? '—'} · {formatDateTime(r.drawn_at)}
+                    <Link to={`/usuarios/${r.winner_member_id}`} className="text-cyan">{r.winner_name}</Link> · {r.participants} participantes · rifó {names[r.drawn_by] ?? '—'} · {formatDateTime(r.drawn_at)}
                   </p>
                 </div>
                 <Badge tone={r.prize_membership_id ? 'ok' : 'warn'}>{r.prize_membership_id ? 'Premio registrado' : 'Premio pendiente'}</Badge>

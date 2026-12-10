@@ -2,9 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { GoalRing, Sparkline } from '../components/charts'
+import { DaySummary } from '../components/DaySummary'
 import { DueMemberCard } from '../components/DueMemberCard'
 import { CountUp, Skeleton, SkeletonCard } from '../components/fx'
-import { Card, EmptyState } from '../components/ui'
+import { Card } from '../components/ui'
 import { formatMoney } from '../lib/format'
 import type { MemberOverview } from '../lib/members'
 import { fetchLowStock, type Product } from '../lib/products'
@@ -26,21 +27,8 @@ interface Stats {
   income_trend: number[] | null
 }
 
-interface RecentSale {
-  id: string
-  receipt_number: number
-  created_at: string
-  total: number
-  status: string
-  members: { full_name: string } | null
-}
-
 function todayInBogota() {
   return new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
-}
-
-function timeOf(ts: string) {
-  return new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(ts))
 }
 
 export function Home() {
@@ -48,25 +36,15 @@ export function Home() {
   const { settings } = useSettings()
   const { data, reload } = useDueData()
   const [stats, setStats] = useState<Stats | null>(null)
-  const [recent, setRecent] = useState<RecentSale[] | null>(null)
   const [lowStock, setLowStock] = useState<Product[]>([])
   const [reviewShifts, setReviewShifts] = useState(0)
   const manager = profile?.role === 'owner' || profile?.role === 'admin'
-  const isTrainer = profile?.role === 'trainer'
 
   useEffect(() => {
     supabase.rpc('dashboard_stats').then(({ data }) => setStats(data as Stats))
     fetchLowStock().then(setLowStock)
     if (manager) supabase.from('trainer_shift_view').select('id', { count: 'exact', head: true }).eq('needs_review', true).then(({ count }) => setReviewShifts(count ?? 0))
-    if (!isTrainer) {
-      supabase
-        .from('sales')
-        .select('id, receipt_number, created_at, total, status, members(full_name)')
-        .order('created_at', { ascending: false })
-        .limit(6)
-        .then(({ data }) => setRecent((data ?? []) as unknown as RecentSale[]))
-    }
-  }, [isTrainer, manager])
+  }, [manager])
 
   const days = [...new Set(settings?.reminder_days ?? [3, 2, 0])].sort((a, b) => a - b)
   const candidates = (data?.members ?? []).filter((m) => !m.last_plan_is_day && m.days_left !== null)
@@ -138,10 +116,14 @@ export function Home() {
         )}
       </section>
 
+      <section className="fx-stagger mb-6">
+        <DaySummary />
+      </section>
+
       {/* Indicadores */}
       <section className="fx-stagger mb-6 grid gap-4 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
         <Card>
-          <h2 className="mb-2 text-lg font-semibold">Meta de socios activos</h2>
+          <h2 className="mb-2 text-lg font-semibold">Meta de usuarios activos</h2>
           {stats ? (
             <GoalRing value={stats.active_members} goal={stats.active_goal} />
           ) : (
@@ -150,7 +132,7 @@ export function Home() {
         </Card>
         <div className="fx-stagger grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Kpi label="Vencen hoy" value={stats?.due_today} trend={stats?.due_trend} color="#FF5C7A" hint="Próximos 7 días" />
-          {!isTrainer && (
+          {manager && (
             <Kpi
               label="Ingresos del mes"
               value={stats ? (stats.income_month ?? 0) : undefined}
@@ -167,36 +149,12 @@ export function Home() {
             valueClass={stats && stats.pending_total > 0 ? 'text-danger' : ''}
             trend={stats?.pending_trend}
             color="#FFC857"
-            hint={stats ? `${stats.pending_members} ${stats.pending_members === 1 ? 'socio' : 'socios'} con saldo` : ''}
-            to="/socios?filtro=saldo"
+            hint={stats ? `${stats.pending_members} ${stats.pending_members === 1 ? 'usuario' : 'usuarios'} con saldo` : ''}
+            to="/usuarios?filtro=saldo"
           />
         </div>
       </section>
 
-      {!isTrainer && (
-        <section className="fx-stagger grid gap-4 lg:grid-cols-2">
-          <Card>
-            <h2 className="mb-3 text-lg font-semibold">Últimos cobros</h2>
-            {recent === null ? (
-              <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}</div>
-            ) : recent.length === 0 ? (
-              <EmptyState>Aún no hay cobros.</EmptyState>
-            ) : (
-              <ul className="divide-y divide-line">
-                {recent.map((s) => (
-                  <li key={s.id}>
-                    <Link to={`/ventas/${s.id}`} className={`flex min-h-12 items-center gap-3 py-2 hover:text-cyan ${s.status === 'voided' ? 'line-through opacity-60' : ''}`}>
-                      <span className="min-w-0 flex-1 truncate">{s.members?.full_name ?? 'Venta de mostrador'}</span>
-                      <span className="text-sm text-muted">{timeOf(s.created_at)}</span>
-                      <span className="money w-24 text-right">{formatMoney(s.total)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </section>
-      )}
     </>
   )
 }

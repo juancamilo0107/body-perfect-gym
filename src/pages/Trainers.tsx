@@ -54,7 +54,7 @@ export function Trainers() {
         <div className="mb-4"><Notice kind="error">Hay {reviewCount} {reviewCount === 1 ? 'turno' : 'turnos'} de más de 12 horas por revisar.</Notice></div>
       )}
       {trainers.length === 0 ? (
-        <Card><EmptyState>No hay entrenadores. Créalos en Usuarios con el rol Entrenador.</EmptyState></Card>
+        <Card><EmptyState>No hay entrenadores. Créalos en Personal con el rol Entrenador.</EmptyState></Card>
       ) : (
         <>
           <div className="mb-5 flex flex-wrap gap-2" role="tablist">

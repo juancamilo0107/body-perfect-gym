@@ -95,7 +95,7 @@ export function Clock() {
         </div>
       )}
       {board.length === 0 ? (
-        <Card><EmptyState>No hay entrenadores activos. Créalos en Usuarios con el rol Entrenador.</EmptyState></Card>
+        <Card><EmptyState>No hay entrenadores activos. Créalos en Personal con el rol Entrenador.</EmptyState></Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {board.map((t) => {

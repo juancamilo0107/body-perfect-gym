@@ -13,7 +13,7 @@ const TABS = [
   { id: 'reminders', label: 'Recordatorios y metas' },
   { id: 'whatsapp', label: 'Mensaje de WhatsApp' },
   { id: 'shifts', label: 'Turnos de caja' },
-  { id: 'members', label: 'Socios' },
+  { id: 'members', label: 'Usuarios' },
   { id: 'device', label: 'Este dispositivo' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
@@ -207,7 +207,7 @@ function RemindersForm({ settings }: { settings: GymSettings }) {
     const days = parts.map(Number)
     if (days.some((n) => !Number.isInteger(n) || n < 0 || n > 30)) return alert('Los días de recordatorio deben ser números enteros entre 0 y 30, separados por coma.')
     const goalN = Number(goal)
-    if (!Number.isInteger(goalN) || goalN < 1) return alert('La meta de socios debe ser un número mayor que cero.')
+    if (!Number.isInteger(goalN) || goalN < 1) return alert('La meta de usuarios debe ser un número mayor que cero.')
     const incomeN = income.trim() === '' ? null : Number(income.replace(/\D/g, ''))
     save({
       reminder_days: [...new Set(days)].sort((a, b) => b - a),
@@ -223,7 +223,7 @@ function RemindersForm({ settings }: { settings: GymSettings }) {
           <Field label="Días de recordatorio antes del vencimiento" hint="Separados por coma. 0 = el mismo día.">
             <input className="input" value={daysText} onChange={(e) => setDaysText(e.target.value)} />
           </Field>
-          <Field label="Meta de socios activos">
+          <Field label="Meta de usuarios activos">
             <input className="input" inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)} />
           </Field>
           <Field label="Meta de ingresos del mes" hint={income ? formatMoney(Number(income.replace(/\D/g, ''))) : 'Vacía hasta que la definas.'}>
@@ -374,7 +374,7 @@ function CatalogForm({ table, row, nextOrder, onDone }: { table: CatalogTable; r
     <>
       <Field label="Nombre"><input className="input" value={name} onChange={(e) => setName(e.target.value)} required /></Field>
       {isPayments && (
-        <Field label="Datos para el socio" hint="Ej.: número de Nequi o de cuenta. Se muestra en el mensaje de WhatsApp.">
+        <Field label="Datos para el usuario" hint="Ej.: número de Nequi o de cuenta. Se muestra en el mensaje de WhatsApp.">
           <input className="input" value={details} onChange={(e) => setDetails(e.target.value)} />
         </Field>
       )}
@@ -391,7 +391,7 @@ function CatalogForm({ table, row, nextOrder, onDone }: { table: CatalogTable; r
   )
 }
 
-/* ===== Socios: carga inicial y campos extra ===== */
+/* ===== Usuarios: carga inicial y campos extra ===== */
 const FIELD_TYPE_LABEL = { text: 'Texto', number: 'Número', date: 'Fecha', boolean: 'Sí / No' } as const
 type FieldType = keyof typeof FIELD_TYPE_LABEL
 
@@ -455,7 +455,7 @@ function MembersSettings({ settings }: { settings: GymSettings }) {
       <Card>
         <h2 className="mb-1 text-lg font-semibold">Carga inicial</h2>
         <p className="mb-4 text-sm text-muted">
-          Pantalla para pasar los socios del cuaderno sin generar cobros. Desactívala cuando termines la migración.
+          Pantalla para pasar los usuarios del cuaderno sin generar cobros. Desactívala cuando termines la migración.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Badge tone={settings.initial_load_enabled ? 'ok' : 'muted'}>{settings.initial_load_enabled ? 'Activa' : 'Desactivada'}</Badge>
@@ -490,8 +490,8 @@ function MembersSettings({ settings }: { settings: GymSettings }) {
       </Card>
 
       <Card>
-        <h2 className="mb-1 text-lg font-semibold">Campos extra de los socios</h2>
-        <p className="mb-4 text-sm text-muted">Datos adicionales que quieras guardar de cada socio. Todos son opcionales.</p>
+        <h2 className="mb-1 text-lg font-semibold">Campos extra de los usuarios</h2>
+        <p className="mb-4 text-sm text-muted">Datos adicionales que quieras guardar de cada usuario. Todos son opcionales.</p>
         {fields === null ? (
           <Spinner />
         ) : (

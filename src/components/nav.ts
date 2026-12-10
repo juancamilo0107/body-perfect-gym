@@ -19,10 +19,11 @@ const TRAINER: Role[] = ['trainer']
 // Las opciones de las siguientes fases se agregan aquí a medida que se construyen.
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Inicio', icon: 'home', roles: ALL },
-  { to: '/socios', label: 'Socios', icon: 'users', roles: ALL },
+  { to: '/usuarios', label: 'Usuarios', icon: 'users', roles: ALL },
   { to: '/vencimientos', label: 'Vencimientos', icon: 'calendar', roles: ALL },
   { to: '/vender', label: 'Vender', icon: 'cart', roles: ALL },
   { to: '/caja', label: 'Caja', icon: 'cash', roles: ALL },
+  { to: '/historial', label: 'Historial', icon: 'history', roles: ALL },
   { to: '/productos', label: 'Productos', icon: 'box', roles: ALL },
   { to: '/reloj', label: 'Reloj', icon: 'clock', roles: ALL },
   { to: '/mis-turnos', label: 'Mis turnos', icon: 'chart', roles: TRAINER },
@@ -33,8 +34,9 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/autorizaciones', label: 'Autorizaciones', icon: 'shield', roles: MANAGERS, showPending: true },
   { to: '/promociones', label: 'Promociones', icon: 'percent', roles: MANAGERS },
   { to: '/rifa', label: 'Rifa', icon: 'ticket', roles: MANAGERS },
+  { to: '/importar', label: 'Importar', icon: 'upload', roles: MANAGERS },
   { to: '/carga-inicial', label: 'Carga inicial', icon: 'receipt', roles: MANAGERS, needsInitialLoad: true },
-  { to: '/usuarios', label: 'Usuarios', icon: 'userCog', roles: MANAGERS },
+  { to: '/personal', label: 'Personal', icon: 'userCog', roles: MANAGERS },
   { to: '/configuracion', label: 'Configuración', icon: 'settings', roles: MANAGERS },
   { to: '/mi-cuenta', label: 'Mi cuenta', icon: 'key', roles: ALL },
 ]

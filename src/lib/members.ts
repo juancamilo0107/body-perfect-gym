@@ -21,6 +21,10 @@ export interface MemberOverview {
   balance: number
   last_plan_is_day?: boolean
   frozen_until?: string | null
+  /** Pago adelantado: el plan arranca en esta fecha */
+  starts_on?: string | null
+  /** Entradas de tiquetera que le quedan */
+  entries_left?: number | null
 }
 
 export const STATUS_LABEL: Record<MemberStatus, string> = {
@@ -87,6 +91,9 @@ export interface Plan {
   counts_as_active: boolean
   active: boolean
   sort_order: number
+  /** time: por tiempo · tickets: tiquetera (entradas dentro de la vigencia) */
+  kind?: 'time' | 'tickets'
+  entries?: number | null
 }
 
 export function planDuration(p: Pick<Plan, 'duration_unit' | 'duration_qty'>): string {

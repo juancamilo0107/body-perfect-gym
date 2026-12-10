@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeader, Spinner } from '../components/ui'
 import { addDays, todayBogota } from '../lib/dates'
 import type { Plan } from '../lib/members'
-import { KIND_LABEL, promoDates, promoDetail, toPromotion, type Promotion } from '../lib/promotions'
+import { KIND_LABEL, PROMO_SELECT, promoDates, promoDetail, toPromotion, withUsage, type Promotion } from '../lib/promotions'
 import { rpcMessage } from '../lib/sales'
 import { supabase } from '../lib/supabase'
 
@@ -13,10 +13,10 @@ export function Promotions() {
 
   const load = useCallback(async () => {
     const [p, pl] = await Promise.all([
-      supabase.from('promotions').select('*').order('starts_on', { ascending: false }),
+      supabase.from('promotions').select(PROMO_SELECT).order('starts_on', { ascending: false }),
       supabase.from('plans').select('*').order('sort_order'),
     ])
-    setPromos((p.data ?? []).map(toPromotion))
+    setPromos(await withUsage((p.data ?? []).map(toPromotion), supabase))
     setPlans((pl.data ?? []).map((x) => ({ ...x, price: Number(x.price) })) as Plan[])
   }, [])
 
@@ -26,12 +26,13 @@ export function Promotions() {
 
   if (promos === null) return <Spinner />
   const today = todayBogota()
-  const planName = (id: string | null) => plans.find((p) => p.id === id)?.name
+  const planNames = (ids: string[]) => (ids.length ? ids.map((id) => plans.find((p) => p.id === id)?.name).filter(Boolean).join(', ') : 'todos los planes')
 
   const state = (p: Promotion): { label: string; tone: 'ok' | 'muted' | 'cyan' } => {
     if (!p.active) return { label: 'Inactiva', tone: 'muted' }
     if (today < p.starts_on) return { label: 'Programada', tone: 'cyan' }
     if (today > p.ends_on) return { label: 'Terminada', tone: 'muted' }
+    if (p.max_uses != null && p.uses >= p.max_uses) return { label: 'Sin cupos', tone: 'muted' }
     return { label: 'Vigente', tone: 'ok' }
   }
 
@@ -53,7 +54,10 @@ export function Promotions() {
                 <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{p.name}</p>
-                    <p className="text-sm text-muted">{promoDetail(p, planName(p.plan_id))} · {promoDates(p)}</p>
+                    <p className="text-sm text-muted">{promoDetail(p, p.plan_ids.length === 1 ? planNames(p.plan_ids) : undefined)} · {promoDates(p)}</p>
+                    <p className="text-xs text-muted">
+                      Planes: {planNames(p.plan_ids)} · {p.max_uses != null ? `usados ${p.uses} de ${p.max_uses} cupos` : `usada ${p.uses} ${p.uses === 1 ? 'vez' : 'veces'}, sin límite de cupos`}
+                    </p>
                   </div>
                   <Badge tone={st.tone}>{st.label}</Badge>
                   <button type="button" className="btn-ghost" onClick={() => setEditing(p)}>Editar</button>
@@ -73,7 +77,8 @@ function PromoForm({ promo, plans, onClose, onSaved }: { promo: Promotion | null
   const [name, setName] = useState(promo?.name ?? '')
   const [kind, setKind] = useState<Promotion['kind']>(promo?.kind ?? 'percent')
   const [value, setValue] = useState(promo ? String(promo.value) : '')
-  const [planId, setPlanId] = useState(promo?.plan_id ?? '')
+  const [planIds, setPlanIds] = useState<string[]>(promo?.plan_ids ?? [])
+  const [maxUses, setMaxUses] = useState(promo?.max_uses != null ? String(promo.max_uses) : '')
   const [starts, setStarts] = useState(promo?.starts_on ?? today)
   const [ends, setEnds] = useState(promo?.ends_on ?? addDays(today, 30))
   const [active, setActive] = useState(promo?.active ?? true)
@@ -87,12 +92,22 @@ function PromoForm({ promo, plans, onClose, onSaved }: { promo: Promotion | null
     if (!name.trim()) return setError('Escribe el nombre.')
     if (!v) return setError('Escribe el valor.')
     if (kind === 'percent' && (v < 1 || v > 100)) return setError('El porcentaje debe estar entre 1 y 100.')
-    if (kind === 'promo_plan' && !planId) return setError('Escoge el plan de la promoción.')
+    if (kind === 'promo_plan' && planIds.length === 0) return setError('Escoge al menos un plan para el precio especial.')
+    if (maxUses && Number(maxUses) < 1) return setError('Los cupos deben ser 1 o más.')
     if (ends < starts) return setError('La fecha final no puede ser antes de la inicial.')
     setBusy(true)
     setError('')
-    const row = { name: name.trim(), kind, value: v, plan_id: planId || null, starts_on: starts, ends_on: ends, active }
-    const { error } = promo ? await supabase.from('promotions').update(row).eq('id', promo.id) : await supabase.from('promotions').insert(row)
+    const { error } = await supabase.rpc('save_promotion', {
+      p_id: promo?.id ?? null,
+      p_name: name.trim(),
+      p_kind: kind,
+      p_value: v,
+      p_starts_on: starts,
+      p_ends_on: ends,
+      p_active: active,
+      p_max_uses: maxUses ? Number(maxUses) : null,
+      p_plan_ids: planIds,
+    })
     setBusy(false)
     if (error) return setError(rpcMessage(error))
     onSaved()
@@ -114,11 +129,25 @@ function PromoForm({ promo, plans, onClose, onSaved }: { promo: Promotion | null
         <Field label={kind === 'percent' ? 'Porcentaje de descuento' : kind === 'fixed' ? 'Valor del descuento' : 'Precio promocional del plan'}>
           <input className="input money" inputMode="numeric" value={kind === 'percent' ? value : value ? Number(value).toLocaleString('es-CO') : ''} onChange={(e) => setValue(digitsOnly(e.target.value))} />
         </Field>
-        <Field label={kind === 'promo_plan' ? 'Plan' : 'Plan (opcional)'} hint={kind === 'promo_plan' ? undefined : 'Vacío = aplica a todos los planes de la venta.'}>
-          <select className="input" value={planId} onChange={(e) => setPlanId(e.target.value)}>
-            <option value="">{kind === 'promo_plan' ? 'Escoge un plan' : 'Todos los planes'}</option>
-            {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+        <div>
+          <span className="label">{kind === 'promo_plan' ? 'Planes con el precio especial' : 'Planes'}</span>
+          <div className="grid gap-1 sm:grid-cols-2">
+            {plans.filter((p) => p.active || planIds.includes(p.id)).map((p) => (
+              <label key={p.id} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-violet/10">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-violet"
+                  checked={planIds.includes(p.id)}
+                  onChange={(e) => setPlanIds(e.target.checked ? [...planIds, p.id] : planIds.filter((x) => x !== p.id))}
+                />
+                {p.name}
+              </label>
+            ))}
+          </div>
+          {kind !== 'promo_plan' && <span className="mt-1 block text-xs text-muted">Sin marcar ninguno aplica a todos los planes de la venta.</span>}
+        </div>
+        <Field label="Cupos (opcional)" hint={promo ? `Usados hasta ahora: ${promo.uses}. Vacío = sin límite.` : 'Cuántas ventas pueden usarla. Vacío = sin límite.'}>
+          <input className="input money" inputMode="numeric" value={maxUses} onChange={(e) => setMaxUses(digitsOnly(e.target.value))} placeholder="Sin límite" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Desde"><input type="date" className="input" value={starts} onChange={(e) => setStarts(e.target.value)} /></Field>

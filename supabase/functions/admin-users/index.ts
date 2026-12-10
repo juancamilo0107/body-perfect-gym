@@ -54,8 +54,8 @@ Deno.serve(async (req) => {
   const action = String(body.action ?? '')
 
   // Qué roles puede gestionar quien llama
-  const canManageRole = (role: Role) =>
-    role !== 'owner' && (callerRole === 'owner' || role === 'reception' || role === 'trainer')
+  // El Administrador tiene los mismos permisos que el Dueño, menos tocar al Dueño
+  const canManageRole = (role: Role) => role !== 'owner'
 
   const validPassword = (p: unknown): p is string => typeof p === 'string' && p.length >= 8 && p.length <= 72
 

@@ -55,7 +55,7 @@ export function InitialLoad() {
     return (
       <>
         <PageHeader title="Carga inicial" />
-        <Notice kind="info">La carga inicial está desactivada. Se puede volver a activar en Configuración → Socios.</Notice>
+        <Notice kind="info">La carga inicial está desactivada. Se puede volver a activar en Configuración → Usuarios.</Notice>
       </>
     )
   }
@@ -108,7 +108,7 @@ export function InitialLoad() {
     <>
       <PageHeader
         title="Carga inicial"
-        subtitle="Pasa los socios del cuaderno. No genera cobros ni movimientos de caja."
+        subtitle="Pasa los usuarios del cuaderno. No genera cobros ni movimientos de caja."
       />
       <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
         <Card>
@@ -136,7 +136,7 @@ export function InitialLoad() {
               {matches && (
                 <div className="md:col-span-2">
                   <Notice kind="info">
-                    <p className="mb-2 font-semibold">Ya hay un socio con ese teléfono:</p>
+                    <p className="mb-2 font-semibold">Ya hay un usuario con ese teléfono:</p>
                     <div className="space-y-2">
                       {matches.map((m) => (
                         <div key={m.id} className="flex flex-wrap items-center gap-3">
@@ -147,7 +147,7 @@ export function InitialLoad() {
                         </div>
                       ))}
                       <button type="button" className="btn-ghost" disabled={busy} onClick={() => save(null)}>
-                        Es otra persona: crear socio nuevo
+                        Es otra persona: crear usuario nuevo
                       </button>
                     </div>
                   </Notice>
@@ -173,7 +173,7 @@ export function InitialLoad() {
             <ul className="divide-y divide-line">
               {loaded.map((l, i) => (
                 <li key={`${l.id}-${i}`} className="py-2">
-                  <Link to={`/socios/${l.id}`} className="font-semibold hover:text-cyan">{l.name}</Link>
+                  <Link to={`/usuarios/${l.id}`} className="font-semibold hover:text-cyan">{l.name}</Link>
                   <p className="text-sm text-muted">{l.plan} · vence {formatDate(l.due)}</p>
                 </li>
               ))}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeader, Spinner } from '../components/ui'
 import { newKey } from '../lib/dates'
@@ -97,6 +98,7 @@ export function Products() {
                     {lowStock && <Badge tone="danger">Stock bajo</Badge>}
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {p.active && <Link to={`/vender?producto=${p.id}`} className="btn-primary">Vender</Link>}
                     {manager && <button type="button" className="btn-ghost" onClick={() => setAction({ kind: 'purchase', product: p })}>Compra</button>}
                     <button type="button" className="btn-ghost" onClick={() => setAction({ kind: 'waste', product: p })}>Merma</button>
                     {manager && <button type="button" className="btn-ghost" onClick={() => setAction({ kind: 'adjust', product: p })}>Ajuste</button>}

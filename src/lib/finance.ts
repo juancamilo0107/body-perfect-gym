@@ -254,8 +254,8 @@ export async function membersSheets(from: string, to: string): Promise<Sheet[]> 
     { header: 'Registrado', kind: 'date' },
   ]
   return [
-    { name: 'Socios', columns, rows, totals: { 8: sum(rows, 8) } },
-    { name: 'Socios nuevos del rango', columns, rows: news },
+    { name: 'Usuarios', columns, rows, totals: { 8: sum(rows, 8) } },
+    { name: 'Usuarios nuevos del rango', columns, rows: news },
   ]
 }
 
@@ -277,7 +277,7 @@ export async function paymentsSheets(from: string, to: string): Promise<Sheet[]>
       s(p.paid_date),
       bogotaTime(p.paid_at),
       n(sale?.receipt_number),
-      s(member?.full_name) || 'Sin socio',
+      s(member?.full_name) || 'Sin usuario',
       s(p.method_name),
       p.is_installment ? 'Abono' : 'Pago al vender',
       names.get(s(p.received_by)) ?? '',
@@ -292,7 +292,7 @@ export async function paymentsSheets(from: string, to: string): Promise<Sheet[]>
     return [
       n(x.receipt_number),
       s(x.sale_date),
-      s((x.members as Row | null)?.full_name) || 'Sin socio',
+      s((x.members as Row | null)?.full_name) || 'Sin usuario',
       items.map((i) => (n(i.quantity) > 1 ? `${n(i.quantity)} × ${s(i.description)}` : s(i.description))).join(', '),
       n(x.subtotal),
       n(x.discount) + n(x.promotion_discount),
@@ -309,7 +309,7 @@ export async function paymentsSheets(from: string, to: string): Promise<Sheet[]>
         { header: 'Fecha', kind: 'date' },
         { header: 'Hora', width: 11 },
         { header: 'Recibo', kind: 'number', width: 9 },
-        { header: 'Socio', width: 26 },
+        { header: 'Usuario', width: 26 },
         { header: 'Medio', width: 16 },
         { header: 'Tipo', width: 16 },
         { header: 'Recibió', width: 20 },
@@ -325,7 +325,7 @@ export async function paymentsSheets(from: string, to: string): Promise<Sheet[]>
       columns: [
         { header: 'Recibo', kind: 'number', width: 9 },
         { header: 'Fecha', kind: 'date' },
-        { header: 'Socio', width: 26 },
+        { header: 'Usuario', width: 26 },
         { header: 'Detalle', width: 40 },
         { header: 'Subtotal', kind: 'money' },
         { header: 'Descuentos', kind: 'money' },
@@ -579,8 +579,8 @@ export async function expenseSheets(from: string, to: string): Promise<Sheet[]> 
         { header: 'Ganancia', kind: 'money' },
         { header: 'Meta de ingresos', kind: 'money', width: 16 },
         { header: '% de la meta', kind: 'number', width: 12 },
-        { header: 'Socios activos', kind: 'number', width: 14 },
-        { header: 'Socios nuevos', kind: 'number', width: 13 },
+        { header: 'Usuarios activos', kind: 'number', width: 14 },
+        { header: 'Usuarios nuevos', kind: 'number', width: 13 },
       ],
       rows: h.months.map((m) => [
         monthLabel(m.month),
@@ -606,7 +606,7 @@ export interface ReportDef {
 }
 
 export const REPORTS: ReportDef[] = [
-  { key: 'socios', title: 'Socios', description: 'Todos los socios con estado, plan, vencimiento y saldo; y los nuevos del rango.', build: membersSheets },
+  { key: 'usuarios', title: 'Usuarios', description: 'Todos los usuarios con estado, plan, vencimiento y saldo; y los nuevos del rango.', build: membersSheets },
   { key: 'cobros', title: 'Cobros y abonos', description: 'Cada pago recibido y cada venta del rango, con anulaciones.', build: paymentsSheets },
   { key: 'caja', title: 'Cierres de caja', description: 'Turnos de caja: base, ventas, entradas, salidas y diferencias.', build: cashSheets },
   { key: 'inventario', title: 'Inventario', description: 'Existencias actuales y movimientos del rango.', build: inventorySheets },

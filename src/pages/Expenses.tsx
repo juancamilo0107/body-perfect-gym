@@ -20,7 +20,7 @@ function monthEnd(monthStart: string) {
 
 export function Expenses() {
   const { profile } = useAuth()
-  const isOwner = profile?.role === 'owner'
+  const isOwner = profile?.role === 'owner' || profile?.role === 'admin'
   const [month, setMonth] = useState(() => `${todayBogota().slice(0, 7)}-01`)
   const [category, setCategory] = useState('')
   const [expenses, setExpenses] = useState<Expense[] | null>(null)

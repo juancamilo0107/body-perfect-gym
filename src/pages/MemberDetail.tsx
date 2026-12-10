@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useAuth } from '../auth/AuthContext'
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { FREEZE_REASONS, FreezeModal } from '../components/FreezeModal'
-import { PaymentModal } from '../components/PaymentModal'
-import { Badge, Card, EmptyState, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
+import { PaymentModal, VoidModal } from '../components/PaymentModal'
+import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
+import { newKey, todayBogota } from '../lib/dates'
+import { isManager } from '../lib/roles'
+import { rpcMessage } from '../lib/sales'
 import { formatDate, formatMoney } from '../lib/format'
 import { ageFrom, DOCUMENT_TYPES, STATUS_LABEL, STATUS_TONE, type CustomField, type MemberOverview } from '../lib/members'
 import { supabase } from '../lib/supabase'
@@ -18,6 +22,26 @@ interface Membership {
   status: 'active' | 'voided'
   void_reason: string | null
   created_at: string
+  duration_unit: 'months' | 'days'
+  entries_total: number | null
+}
+
+interface TicketUse {
+  id: string
+  used_at: string
+  used_date: string
+  status: 'active' | 'voided'
+  void_reason: string | null
+}
+
+interface GuestPass {
+  id: string
+  guest_name: string
+  guest_phone: string
+  used_on: string
+  month: string
+  status: 'active' | 'voided'
+  void_reason: string | null
 }
 
 interface SaleSummary {
@@ -38,6 +62,14 @@ const SOURCE_LABEL: Record<Membership['source'], string> = {
 
 export function MemberDetail() {
   const { id } = useParams()
+  const { profile } = useAuth()
+  const manager = isManager(profile?.role)
+  const [tickets, setTickets] = useState<TicketUse[]>([])
+  const [guests, setGuests] = useState<GuestPass[]>([])
+  const [guestOpen, setGuestOpen] = useState(false)
+  const [voiding, setVoiding] = useState<{ kind: 'ticket' | 'guest'; id: string; label: string } | null>(null)
+  const [ticketBusy, setTicketBusy] = useState(false)
+  const [err, setErr] = useState('')
   const [member, setMember] = useState<MemberOverview | null | undefined>(undefined)
   const [extra, setExtra] = useState<{ notes: string; custom_data: Record<string, unknown> } | null>(null)
   const [fields, setFields] = useState<CustomField[]>([])
@@ -63,7 +95,11 @@ export function MemberDetail() {
         .order('created_at', { ascending: false }),
       supabase.from('sale_balances').select('sale_id, balance').eq('member_id', id),
       supabase.from('member_freezes').select('*').eq('member_id', id).order('start_date', { ascending: false }),
-    ]).then(([o, m, f, h, s, sb, fz]) => {
+      supabase.from('ticket_uses').select('id, used_at, used_date, status, void_reason').eq('member_id', id).order('used_at', { ascending: false }).limit(60),
+      supabase.from('guest_passes').select('*').eq('member_id', id).order('created_at', { ascending: false }),
+    ]).then(([o, m, f, h, s, sb, fz, tu, gp]) => {
+      setTickets((tu.data ?? []) as TicketUse[])
+      setGuests((gp.data ?? []) as GuestPass[])
       setFreezes((fz.data ?? []) as typeof freezes)
       const balances = new Map((sb.data ?? []).map((x) => [x.sale_id, Number(x.balance)]))
       setSales(
@@ -87,10 +123,29 @@ export function MemberDetail() {
   }, [id, reload])
 
   if (member === undefined) return <Spinner />
-  if (member === null) return <EmptyState>Socio no encontrado.</EmptyState>
+  if (member === null) return <EmptyState>Usuario no encontrado.</EmptyState>
 
   const age = ageFrom(member.birth_date)
   const docLabel = DOCUMENT_TYPES.find((d) => d.value === member.document_type)?.value
+  const today = todayBogota()
+  const monthStart = `${today.slice(0, 7)}-01`
+  const hasMonthly = history.some((h) => h.status === 'active' && h.entries_total === null && h.duration_unit === 'months' && h.start_date <= today && today < h.due_date)
+  const guestUsed = guests.find((g) => g.status === 'active' && g.month === monthStart)
+  const usedToday = tickets.some((t) => t.status === 'active' && t.used_date === today)
+  const refresh = () => setReload((r) => r + 1)
+
+  async function registerEntry() {
+    setErr('')
+    setMsg('')
+    setTicketBusy(true)
+    const { data, error } = await supabase.rpc('use_ticket', { p_member_id: member!.id, p_idempotency_key: newKey() })
+    setTicketBusy(false)
+    if (error) return setErr(rpcMessage(error))
+    const left = Number(data?.entries_left ?? 0)
+    setMsg(`Entrada registrada. ${left === 0 ? 'Era la última entrada.' : `Le ${left === 1 ? 'queda 1 entrada' : `quedan ${left} entradas`}.`}`)
+    refresh()
+  }
+
   const customShown = fields.filter((f) => extra?.custom_data?.[f.key] !== undefined && extra?.custom_data?.[f.key] !== null && extra?.custom_data?.[f.key] !== '')
 
   return (
@@ -103,23 +158,37 @@ export function MemberDetail() {
             {(member.status === 'active' || member.status === 'frozen') && (
               <button type="button" className="btn-ghost" onClick={() => setFreezing(true)}>Congelar</button>
             )}
-            <Link to={`/socios/${member.id}/editar`} className="btn-ghost">
+            <Link to={`/usuarios/${member.id}/editar`} className="btn-ghost">
               <Icon name="edit" className="size-4" /> Editar datos
             </Link>
-            <Link to={`/vender?socio=${member.id}${member.last_plan_id ? `&plan=${member.last_plan_id}` : ''}`} className="btn-primary">
-              <Icon name="cart" className="size-4" /> {member.status === 'none' ? 'Cobrar plan' : 'Renovar'}
+            {hasMonthly && !guestUsed && (
+              <button type="button" className="btn-ghost" onClick={() => setGuestOpen(true)}>Amigo gratis</button>
+            )}
+            {(member.entries_left ?? 0) > 0 && (
+              <button type="button" className="btn-primary" disabled={ticketBusy || usedToday} onClick={registerEntry}>
+                <Icon name="check" className="size-4" /> {usedToday ? 'Ya entró hoy' : ticketBusy ? 'Registrando…' : 'Registrar entrada'}
+              </button>
+            )}
+            <Link to={`/vender?usuario=${member.id}${member.last_plan_id ? `&plan=${member.last_plan_id}` : ''}`} className="btn-primary">
+              <Icon name="cart" className="size-4" /> {member.status === 'none' ? 'Cobrar plan' : 'Cobrar'}
             </Link>
           </>
         }
       />
 
       {msg && <div className="mb-4"><Notice kind="ok">{msg}</Notice></div>}
+      {err && <div className="mb-4"><Notice kind="error">{err}</Notice></div>}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <p className="text-sm text-muted">Estado</p>
           <div className="mt-2"><Badge tone={STATUS_TONE[member.status]}>{STATUS_LABEL[member.status]}</Badge></div>
           {member.current_plan && <p className="mt-2 text-sm">{member.current_plan}</p>}
           {member.frozen_until && <p className="mt-1 text-sm text-cyan">Congelado hasta el {formatDate(member.frozen_until)}</p>}
+          {member.starts_on && <p className="mt-1 text-sm text-cyan">Pagó por adelantado: arranca el {formatDate(member.starts_on)}</p>}
+          {member.entries_left !== null && member.entries_left !== undefined && (
+            <p className="mt-1 text-sm">Tiquetera: <span className="font-bold text-cyan">{member.entries_left}</span> {member.entries_left === 1 ? 'entrada' : 'entradas'} disponibles</p>
+          )}
+          {hasMonthly && <p className="mt-1 text-xs text-muted">Amigo gratis de este mes: {guestUsed ? `usado (${guestUsed.guest_name})` : 'disponible'}</p>}
         </Card>
         <Card>
           <p className="text-sm text-muted">{member.status === 'expired' ? 'Venció' : 'Vence'}</p>
@@ -226,6 +295,43 @@ export function MemberDetail() {
           )}
         </Card>
 
+        {tickets.length > 0 && (
+          <Card>
+            <h2 className="mb-3 text-lg font-semibold">Entradas de tiquetera</h2>
+            <ul className="divide-y divide-line">
+              {tickets.map((t) => (
+                <li key={t.id} className={`flex items-center gap-3 py-2 ${t.status === 'voided' ? 'opacity-60' : ''}`}>
+                  <span className={`flex-1 ${t.status === 'voided' ? 'line-through' : ''}`}>{formatDate(t.used_date)}</span>
+                  {t.status === 'voided' && <Badge tone="danger">Anulada</Badge>}
+                  {manager && t.status === 'active' && (
+                    <button type="button" className="text-sm text-danger" onClick={() => setVoiding({ kind: 'ticket', id: t.id, label: `la entrada del ${formatDate(t.used_date)}` })}>Anular</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        {guests.length > 0 && (
+          <Card>
+            <h2 className="mb-3 text-lg font-semibold">Amigos gratis</h2>
+            <ul className="divide-y divide-line">
+              {guests.map((g) => (
+                <li key={g.id} className={`flex flex-wrap items-center gap-3 py-2 ${g.status === 'voided' ? 'opacity-60' : ''}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className={`font-semibold ${g.status === 'voided' ? 'line-through' : ''}`}>{g.guest_name}</p>
+                    <p className="text-sm text-muted"><a className="text-cyan" href={`tel:${g.guest_phone}`}>{g.guest_phone}</a> · {formatDate(g.used_on)}</p>
+                  </div>
+                  {g.status === 'voided' && <Badge tone="danger">Anulado</Badge>}
+                  {manager && g.status === 'active' && (
+                    <button type="button" className="text-sm text-danger" onClick={() => setVoiding({ kind: 'guest', id: g.id, label: `el pase de ${g.guest_name}` })}>Anular</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
         {freezes.length > 0 && (
           <Card>
             <h2 className="mb-3 text-lg font-semibold">Congelamientos</h2>
@@ -251,6 +357,33 @@ export function MemberDetail() {
           }}
         />
       )}
+      {guestOpen && (
+        <GuestModal
+          memberId={member.id}
+          onClose={() => setGuestOpen(false)}
+          onDone={(name) => {
+            setGuestOpen(false)
+            setMsg(`Amigo gratis registrado: ${name}.`)
+            refresh()
+          }}
+        />
+      )}
+      {voiding && (
+        <VoidModal
+          title="Anular"
+          warning={`Se anula ${voiding.label}. Queda registrado quién lo anuló y por qué.`}
+          onClose={() => setVoiding(null)}
+          onConfirm={async (reason) => {
+            const { error } = voiding.kind === 'ticket'
+              ? await supabase.rpc('void_ticket_use', { p_id: voiding.id, p_reason: reason })
+              : await supabase.rpc('void_guest_pass', { p_id: voiding.id, p_reason: reason })
+            if (error) return rpcMessage(error)
+            setVoiding(null)
+            refresh()
+            return null
+          }}
+        />
+      )}
       {paying && (
         <PaymentModal
           saleId={paying.id}
@@ -270,4 +403,35 @@ function formatCustom(f: CustomField, v: unknown): string {
   if (f.field_type === 'boolean') return v ? 'Sí' : 'No'
   if (f.field_type === 'date') return formatDate(String(v))
   return String(v)
+}
+
+function GuestModal({ memberId, onClose, onDone }: { memberId: string; onClose: () => void; onDone: (name: string) => void }) {
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    if (name.trim().length < 2) return setError('Escribe el nombre del amigo.')
+    if (!/^[0-9]{7,15}$/.test(phone)) return setError('Escribe un teléfono válido (solo números).')
+    setBusy(true)
+    const { error: err } = await supabase.rpc('register_guest', { p_member_id: memberId, p_guest_name: name.trim(), p_guest_phone: phone })
+    setBusy(false)
+    if (err) return setError(rpcMessage(err))
+    onDone(name.trim())
+  }
+
+  return (
+    <Modal title="Amigo gratis del mes" open onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <p className="text-sm text-muted">Una vez al mes, solo con plan mensual vigente. Queda guardado el contacto del amigo.</p>
+        <Field label="Nombre del amigo"><input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
+        <Field label="Teléfono del amigo"><input className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} /></Field>
+        {error && <Notice kind="error">{error}</Notice>}
+        <button className="btn-primary w-full" disabled={busy}>{busy ? 'Guardando…' : 'Registrar amigo'}</button>
+      </form>
+    </Modal>
+  )
 }

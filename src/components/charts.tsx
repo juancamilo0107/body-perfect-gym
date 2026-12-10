@@ -25,7 +25,7 @@ export function Sparkline({ values, color = '#3DE7F5', className = 'h-10 w-28' }
   )
 }
 
-/** Anillo de la meta de socios con degradado violeta → cian y línea de pulso detrás. */
+/** Anillo de la meta de usuarios con degradado violeta → cian y línea de pulso detrás. */
 export function GoalRing({ value, goal }: { value: number; goal: number }) {
   const r = 84
   const c = 2 * Math.PI * r
@@ -67,7 +67,7 @@ export function GoalRing({ value, goal }: { value: number; goal: number }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <p className="font-display text-5xl font-bold tabular-nums"><CountUp value={value} /></p>
-        <p className="text-sm text-muted">de {goal} socios</p>
+        <p className="text-sm text-muted">de {goal} usuarios</p>
         <p className="mt-1 text-xs text-cyan">{Math.round(pct * 100)}% de la meta</p>
       </div>
     </div>

@@ -11,7 +11,7 @@ export interface DueData {
   reminded: Set<string>
 }
 
-/** Socios con su vencimiento, planes, métodos y recordatorios preparados. */
+/** Usuarios con su vencimiento, planes, métodos y recordatorios preparados. */
 export function useDueData() {
   const [data, setData] = useState<DueData | null>(null)
 
