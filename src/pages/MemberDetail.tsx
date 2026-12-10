@@ -3,7 +3,9 @@ import { useAuth } from '../auth/AuthContext'
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { FREEZE_REASONS, FreezeModal } from '../components/FreezeModal'
+import { PaidPlanModal } from '../components/PaidPlanModal'
 import { PaymentModal, VoidModal } from '../components/PaymentModal'
+import { useSettings } from '../lib/settings'
 import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
 import { newKey, todayBogota } from '../lib/dates'
 import { isManager } from '../lib/roles'
@@ -67,6 +69,8 @@ export function MemberDetail() {
   const [tickets, setTickets] = useState<TicketUse[]>([])
   const [guests, setGuests] = useState<GuestPass[]>([])
   const [guestOpen, setGuestOpen] = useState(false)
+  const [paidOpen, setPaidOpen] = useState(false)
+  const { settings } = useSettings()
   const [voiding, setVoiding] = useState<{ kind: 'ticket' | 'guest'; id: string; label: string } | null>(null)
   const [ticketBusy, setTicketBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -161,6 +165,9 @@ export function MemberDetail() {
             <Link to={`/usuarios/${member.id}/editar`} className="btn-ghost">
               <Icon name="edit" className="size-4" /> Editar datos
             </Link>
+            {manager && settings?.initial_load_enabled && member.status !== 'active' && (
+              <button type="button" className="btn-ghost" onClick={() => setPaidOpen(true)}>Cargar plan pagado</button>
+            )}
             {hasMonthly && !guestUsed && (
               <button type="button" className="btn-ghost" onClick={() => setGuestOpen(true)}>Amigo gratis</button>
             )}
@@ -354,6 +361,17 @@ export function MemberDetail() {
             setFreezing(false)
             setMsg(text)
             setReload((r) => r + 1)
+          }}
+        />
+      )}
+      {paidOpen && (
+        <PaidPlanModal
+          memberId={member.id}
+          onClose={() => setPaidOpen(false)}
+          onDone={() => {
+            setPaidOpen(false)
+            setMsg('Plan cargado.')
+            refresh()
           }}
         />
       )}

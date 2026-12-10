@@ -1,6 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import { PaidPlanFields, savePaidPlan } from '../components/PaidPlanModal'
 import { Card, Field, Notice, PageHeader, Spinner } from '../components/ui'
+import { isManager } from '../lib/roles'
+import { useSettings } from '../lib/settings'
 import { DOCUMENT_TYPES, onlyDigits, type CustomField } from '../lib/members'
 import { supabase } from '../lib/supabase'
 
@@ -47,6 +51,11 @@ export function MemberForm() {
   const [duplicates, setDuplicates] = useState<Duplicate[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const { profile } = useAuth()
+  const { settings } = useSettings()
+  const canLoadPlan = isNew && isManager(profile?.role) && !!settings?.initial_load_enabled
+  const [planId, setPlanId] = useState('')
+  const [due, setDue] = useState('')
 
   useEffect(() => {
     supabase
@@ -133,11 +142,16 @@ export function MemberForm() {
     const result = isNew
       ? await supabase.from('members').insert(values).select('id').single()
       : await supabase.from('members').update(values).eq('id', id!).select('id').single()
-    setBusy(false)
     if (result.error) {
+      setBusy(false)
       setError(result.error.code === '23505' ? 'Ya existe otro usuario con ese número de documento.' : 'No se pudo guardar el usuario.')
       return
     }
+    if (canLoadPlan && due && planId) {
+      const err = await savePaidPlan(result.data.id, planId, due)
+      if (err) alert(`El usuario quedó creado, pero no se cargó el plan: ${err}`)
+    }
+    setBusy(false)
     navigate(`/usuarios/${result.data.id}`, { replace: true })
   }
 
@@ -213,6 +227,13 @@ export function MemberForm() {
             <p>Revisa que no sea la misma persona. Si es otra persona (por ejemplo, hermanos con el teléfono de la mamá), puedes guardar de todos modos.</p>
             <button type="button" className="btn-danger mt-3" disabled={busy} onClick={(e) => submit(e, true)}>Guardar de todos modos</button>
           </Notice>
+        )}
+        {canLoadPlan && (
+          <Card>
+            <h2 className="mb-1 text-lg font-semibold">Plan que ya tiene pagado</h2>
+            <p className="mb-3 text-sm text-muted">Para los clientes que ya pagaron. Déjalo vacío si va a pagar ahora: después de guardar usa Cobrar.</p>
+            <PaidPlanFields planId={planId} due={due} onPlan={setPlanId} onDue={setDue} optional />
+          </Card>
         )}
         {error && <Notice kind="error">{error}</Notice>}
 
