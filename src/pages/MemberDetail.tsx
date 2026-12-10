@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthContext'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { FREEZE_REASONS, FreezeModal } from '../components/FreezeModal'
 import { PaidPlanModal } from '../components/PaidPlanModal'
@@ -70,6 +70,8 @@ export function MemberDetail() {
   const [guests, setGuests] = useState<GuestPass[]>([])
   const [guestOpen, setGuestOpen] = useState(false)
   const [paidOpen, setPaidOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const navigate = useNavigate()
   const { settings } = useSettings()
   const [voiding, setVoiding] = useState<{ kind: 'ticket' | 'guest'; id: string; label: string } | null>(null)
   const [ticketBusy, setTicketBusy] = useState(false)
@@ -161,6 +163,11 @@ export function MemberDetail() {
           <>
             {(member.status === 'active' || member.status === 'frozen') && (
               <button type="button" className="btn-ghost" onClick={() => setFreezing(true)}>Congelar</button>
+            )}
+            {manager && (
+              <button type="button" className="btn-danger" onClick={() => setDeleting(true)}>
+                <Icon name="trash" className="size-4" /> Eliminar
+              </button>
             )}
             <Link to={`/usuarios/${member.id}/editar`} className="btn-ghost">
               <Icon name="edit" className="size-4" /> Editar datos
@@ -364,6 +371,14 @@ export function MemberDetail() {
           }}
         />
       )}
+      {deleting && (
+        <DeleteMemberModal
+          memberId={member.id}
+          name={member.full_name}
+          onClose={() => setDeleting(false)}
+          onDone={() => navigate('/usuarios', { replace: true })}
+        />
+      )}
       {paidOpen && (
         <PaidPlanModal
           memberId={member.id}
@@ -450,6 +465,34 @@ function GuestModal({ memberId, onClose, onDone }: { memberId: string; onClose: 
         {error && <Notice kind="error">{error}</Notice>}
         <button className="btn-primary w-full" disabled={busy}>{busy ? 'Guardando…' : 'Registrar amigo'}</button>
       </form>
+    </Modal>
+  )
+}
+
+function DeleteMemberModal({ memberId, name, onClose, onDone }: { memberId: string; name: string; onClose: () => void; onDone: () => void }) {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function remove() {
+    setBusy(true)
+    setError('')
+    const { error: err } = await supabase.rpc('delete_member', { p_member_id: memberId })
+    setBusy(false)
+    if (err) return setError(rpcMessage(err))
+    onDone()
+  }
+
+  return (
+    <Modal title="Eliminar usuario" open onClose={onClose}>
+      <div className="space-y-4">
+        <p>¿Eliminar a <strong>{name}</strong>? Esto no se puede deshacer.</p>
+        <p className="text-sm text-muted">Solo se puede eliminar si fue creado por error y no tiene cobros, entradas, congelaciones ni amigos registrados. El plan cargado como "ya pagado" se borra con él.</p>
+        {error && <Notice kind="error">{error}</Notice>}
+        <div className="flex gap-3">
+          <button type="button" className="btn-danger flex-1" disabled={busy} onClick={remove}>{busy ? 'Eliminando…' : 'Sí, eliminar'}</button>
+          <button type="button" className="btn-ghost flex-1" onClick={onClose}>Cancelar</button>
+        </div>
+      </div>
     </Modal>
   )
 }
