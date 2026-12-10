@@ -36,7 +36,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   )
 
   return (
-    <div className="flex h-full flex-col">
+    // En el cajón todo el contenido se desplaza junto, para que "Cerrar sesión" siempre se alcance
+    <div className={onNavigate ? 'h-full overflow-y-auto overscroll-contain' : 'flex h-full flex-col'}>
       <div className={`flex items-center gap-3 pt-5 pb-6 pl-4 ${onNavigate ? "pr-16" : "pr-4"}`}>
         <Logo />
         <div className="min-w-0">
@@ -45,7 +46,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Menú principal">
+      <nav className={`space-y-1 px-3 ${onNavigate ? '' : 'flex-1 overflow-y-auto'}`} aria-label="Menú principal">
         {items.map((item) => (
           <NavLink
             key={item.to}
@@ -73,7 +74,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="border-t border-line p-4">
+      <div
+        className="mt-3 border-t border-line p-4"
+        style={onNavigate ? { paddingBottom: 'calc(env(safe-area-inset-bottom) + 6rem)' } : undefined}
+      >
         <p className="truncate font-semibold">{profile?.full_name}</p>
         <p className="mb-3 text-sm text-muted">{profile && ROLE_LABEL[profile.role]}</p>
         <button type="button" className="btn-ghost w-full" onClick={signOut}>
@@ -109,17 +113,14 @@ export function Layout() {
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <aside
-            className="glass absolute inset-y-0 left-0 w-[min(20rem,85vw)] rounded-none rounded-r-2xl border-l-0"
+            className="glass absolute top-0 left-0 h-dvh w-[min(20rem,85vw)] overflow-hidden rounded-none rounded-r-2xl border-l-0"
             style={{ background: 'rgb(22 19 15 / 0.97)' }}
           >
-            <button
-              type="button"
-              className="btn-ghost absolute top-4 right-3 size-11 p-0"
-              onClick={() => setOpen(false)}
-              aria-label="Cerrar menú"
-            >
-              <Icon name="x" />
-            </button>
+            <div className="absolute top-4 right-3 z-10">
+              <button type="button" className="btn-ghost size-11 p-0" onClick={() => setOpen(false)} aria-label="Cerrar menú">
+                <Icon name="x" />
+              </button>
+            </div>
             <SidebarContent onNavigate={() => setOpen(false)} />
           </aside>
         </div>

@@ -6,14 +6,18 @@ import { LOGIN_DOMAIN, ROLE_LABEL } from '../lib/roles'
 import { callFunction, supabase } from '../lib/supabase'
 
 export function Account() {
-  const { profile, session } = useAuth()
+  const { profile, session, signOut } = useAuth()
   if (!profile || !session) return null
   const email = session.user.email ?? ''
   const hasRealEmail = !email.endsWith('@' + LOGIN_DOMAIN)
 
   return (
     <>
-      <PageHeader title="Mi cuenta" subtitle={`${profile.full_name} · ${ROLE_LABEL[profile.role]}`} />
+      <PageHeader
+        title="Mi cuenta"
+        subtitle={`${profile.full_name} · ${ROLE_LABEL[profile.role]}`}
+        actions={<button type="button" className="btn-ghost" onClick={signOut}>Cerrar sesión</button>}
+      />
       <div className="grid gap-5 md:grid-cols-2">
         <ChangePassword loginEmail={email} />
         {profile.role === 'owner' && <RecoveryEmail current={hasRealEmail ? email : ''} />}
