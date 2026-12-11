@@ -61,6 +61,19 @@ export function normalizeSearch(text: string): string {
 
 export const onlyDigits = (v: string) => v.replace(/\D/g, '')
 
+/** Búsqueda de usuarios igual en todas las pantallas: nombre (palabras en cualquier orden), documento, acudiente o teléfono. */
+export function matchesMember(
+  m: { full_name: string; phone?: string | null; document_number?: string | null; guardian_name?: string | null; guardian_phone?: string | null },
+  query: string,
+): boolean {
+  const q = normalizeSearch(query)
+  if (!q) return true
+  const hay = normalizeSearch(`${m.full_name} ${m.document_number ?? ''} ${m.guardian_name ?? ''}`)
+  if (q.split(/\s+/).every((w) => hay.includes(w))) return true
+  const d = onlyDigits(query)
+  return d.length >= 3 && [m.phone, m.guardian_phone].some((p) => !!p && p.includes(d))
+}
+
 /** Edad en años a partir de una fecha AAAA-MM-DD. */
 export function ageFrom(birth: string | null): number | null {
   if (!birth) return null

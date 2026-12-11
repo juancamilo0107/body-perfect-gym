@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon'
 import { Badge, Card, Field, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
 import { addDays, newKey, planDueDate, todayBogota } from '../lib/dates'
 import { formatDate, formatMoney } from '../lib/format'
-import { normalizeSearch, STATUS_LABEL, STATUS_TONE, type MemberOverview, type Plan } from '../lib/members'
+import { matchesMember, normalizeSearch, STATUS_LABEL, STATUS_TONE, type MemberOverview, type Plan } from '../lib/members'
 import { useOpenSession } from '../lib/cash'
 import { toProduct, type Product } from '../lib/products'
 import { PROMO_SELECT, promoDetail, promoLeft, toPromotion, withUsage, type Promotion } from '../lib/promotions'
@@ -177,10 +177,8 @@ export function Sell() {
 
   const results = useMemo(() => {
     if (!members || !query.trim()) return []
-    const q = normalizeSearch(query)
-    const d = digits(query)
     return members
-      .filter((m) => normalizeSearch(`${m.full_name} ${m.document_number ?? ''}`).includes(q) || (d.length >= 3 && m.phone.includes(d)))
+      .filter((m) => matchesMember(m, query))
       .slice(0, 8)
   }, [members, query])
 

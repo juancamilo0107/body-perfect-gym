@@ -5,7 +5,7 @@ import { Badge, Card, EmptyState, Field, Notice, PageHeader, Spinner } from '../
 import { addDays, todayBogota } from '../lib/dates'
 import { downloadWorkbook, rangeLabel } from '../lib/finance'
 import { formatClock, formatDate, formatMoney } from '../lib/format'
-import { normalizeSearch } from '../lib/members'
+import { matchesMember, normalizeSearch } from '../lib/members'
 import { isManager } from '../lib/roles'
 import { supabase } from '../lib/supabase'
 
@@ -18,7 +18,7 @@ interface Row {
   status: 'active' | 'voided'
   void_reason: string | null
   cashier_id: string
-  member: { id: string; full_name: string } | null
+  member: { id: string; full_name: string; phone: string; document_number: string | null } | null
   items: { description: string; quantity: number; plan_id: string | null; product_id: string | null }[]
   payments: { amount: number; method_name: string; payment_method_id: string; status: string }[]
 }
@@ -66,7 +66,7 @@ export function History() {
     let q = supabase
       .from('sales')
       .select(
-        'id, receipt_number, created_at, sale_date, total, status, void_reason, cashier_id, member:members(id, full_name), items:sale_items(description, quantity, plan_id, product_id), payments(amount, method_name, payment_method_id, status)',
+        'id, receipt_number, created_at, sale_date, total, status, void_reason, cashier_id, member:members(id, full_name, phone, document_number), items:sale_items(description, quantity, plan_id, product_id), payments(amount, method_name, payment_method_id, status)',
       )
       .gte('sale_date', from)
       .lte('sale_date', to)
@@ -96,7 +96,7 @@ export function History() {
     if (!rows) return []
     const q = normalizeSearch(query)
     return rows.filter((r) => {
-      if (q && !normalizeSearch(`${r.member?.full_name ?? ''} ${r.receipt_number}`).includes(q)) return false
+      if (q && !(String(r.receipt_number) === q.replace(/^#/, '') || (r.member && matchesMember(r.member, query)))) return false
       if (method && !r.payments.some((p) => p.status === 'active' && p.payment_method_id === method)) return false
       if (item) {
         const [kind, id] = item.split(':')
@@ -176,7 +176,7 @@ export function History() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Desde"><input type="date" className="input" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field label="Hasta"><input type="date" className="input" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} /></Field>
-          <Field label="Usuario o N.°"><input type="search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar" /></Field>
+          <Field label="Usuario o N.°"><input type="search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre, teléfono o N.°" /></Field>
           <Field label="Plan o producto">
             <select className="input" value={item} onChange={(e) => setItem(e.target.value)}>
               <option value="">Todos</option>

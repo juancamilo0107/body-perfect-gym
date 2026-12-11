@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { DueMemberCard } from '../components/DueMemberCard'
 import { Card, EmptyState, Field, PageHeader, Spinner } from '../components/ui'
 import { addDays, todayBogota } from '../lib/dates'
-import { normalizeSearch, type MemberOverview } from '../lib/members'
+import { matchesMember, type MemberOverview } from '../lib/members'
 import { useSettings } from '../lib/settings'
 import { useDueData } from '../lib/useDueData'
 import { fillTemplate, openReminder } from '../lib/whatsapp'
@@ -31,7 +31,6 @@ export function Expirations() {
   const shown = useMemo(() => {
     if (!data) return []
     const monthEnd = `${today.slice(0, 8)}31`
-    const q = normalizeSearch(query)
     return data.members
       .filter((m) => !m.last_plan_is_day && m.due_date)
       .filter((m) => {
@@ -47,7 +46,7 @@ export function Expirations() {
       })
       .filter((m) => !onlyPending || m.balance > 0)
       .filter((m) => !hideReminded || !data.reminded.has(`${m.id}|${m.due_date}`))
-      .filter((m) => !q || normalizeSearch(m.full_name).includes(q) || m.phone.includes(q))
+      .filter((m) => matchesMember(m, query))
       .sort((a, b) => (filter === 'expired' ? (b.due_date! < a.due_date! ? -1 : 1) : a.due_date! < b.due_date! ? -1 : 1))
   }, [data, filter, from, to, query, onlyPending, hideReminded, today])
 
@@ -81,7 +80,7 @@ export function Expirations() {
             </>
           )}
           <div className="min-w-56 flex-1">
-            <Field label="Buscar"><input className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre o teléfono" /></Field>
+            <Field label="Buscar"><input className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre, teléfono o documento" /></Field>
           </div>
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" className="size-5 accent-[#F7941D]" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} />

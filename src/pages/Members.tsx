@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Badge, Card, EmptyState, PageHeader, PendingBalance, Spinner } from '../components/ui'
 import { formatDate } from '../lib/format'
-import { normalizeSearch, STATUS_LABEL, STATUS_TONE, type MemberOverview, type MemberStatus } from '../lib/members'
+import { matchesMember, normalizeSearch, STATUS_LABEL, STATUS_TONE, type MemberOverview, type MemberStatus } from '../lib/members'
 import { supabase } from '../lib/supabase'
 
 const FILTERS: { id: 'all' | MemberStatus | 'pending'; label: string }[] = [
@@ -31,12 +31,10 @@ export function Members() {
   const shown = useMemo(() => {
     if (!members) return []
     const q = normalizeSearch(query)
-    const digits = query.replace(/\D/g, '')
     return members.filter((m) => {
       if (filter === 'pending' ? m.balance <= 0 : filter !== 'all' && m.status !== filter) return false
       if (!q) return true
-      const hay = normalizeSearch(`${m.full_name} ${m.document_number ?? ''} ${m.guardian_name ?? ''}`)
-      return q.split(/\s+/).every((w) => hay.includes(w)) || (digits.length >= 3 && m.phone.includes(digits))
+      return matchesMember(m, query)
     })
   }, [members, query, filter])
 
