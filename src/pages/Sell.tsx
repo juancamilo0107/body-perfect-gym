@@ -90,6 +90,13 @@ export function Sell() {
   }, [params])
 
   const member = members?.find((m) => m.id === memberId) ?? null
+  // Sin usuario solo se cobra el pase de un día (visitantes)
+  const isDayPass = (planId: string) => {
+    const p = plans.find((x) => x.id === planId)
+    return !!p && p.kind !== 'tickets' && p.duration_unit === 'days' && p.duration_qty === 1
+  }
+  const needsMember = items.some((it) => !isDayPass(it.planId))
+  const dayPlan = plans.find((p) => p.kind !== 'tickets' && p.duration_unit === 'days' && p.duration_qty === 1)
 
   const productLines = productItems.map((it) => ({ ...it, product: products.find((p) => p.id === it.productId)! })).filter((l) => l.product)
   const shortages = productLines.filter((l) => l.qty > l.product.stock)
@@ -184,7 +191,7 @@ export function Sell() {
     if (!session) return setError('No hay caja abierta. Abre la caja antes de cobrar.')
     setError('')
     if (items.length === 0 && productLines.length === 0) return setError('Agrega al menos un plan o producto.')
-    if (items.length > 0 && !member) return setError('Escoge el usuario para cobrar el plan.')
+    if (needsMember && !member) return setError('Escoge el usuario para cobrar ese plan. Sin usuario solo se cobra el Día.')
     if (discountN + promoDiscount > subtotal) return setError('Los descuentos no pueden ser mayores que el valor.')
     if (startDate && (startDate < minStart || startDate > maxStart)) return setError('La fecha de inicio debe estar entre 60 días atrás y 90 días adelante.')
     if (!promoApplies) return setError('La promoción no aplica a los planes escogidos.')
@@ -273,7 +280,14 @@ export function Sell() {
                   ))}
                 </ul>
                 {query.trim() && results.length === 0 && <p className="mt-2 text-sm text-muted">No se encontró. Créalo primero en Usuarios → Nuevo usuario.</p>}
-                <p className="mt-2 text-xs text-muted">Para vender solo productos no hace falta escoger usuario.</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  {dayPlan && !items.some((it) => it.planId === dayPlan.id) && (
+                    <button type="button" className="btn-ghost" onClick={() => setItems([...items.filter((it) => isDayPass(it.planId)), { planId: dayPlan.id, periods: 1 }])}>
+                      + Visitante del día ({formatMoney(dayPlan.price)})
+                    </button>
+                  )}
+                  <p className="text-xs text-muted">Visitantes del día y bebidas se cobran sin usuario (pago completo).</p>
+                </div>
               </>
             )}
             {member && member.balance > 0 && (
@@ -485,7 +499,7 @@ export function Sell() {
             </div>
 
             {error && <div className="mt-4"><Notice kind="error">{error}</Notice></div>}
-            <button className="btn-primary mt-4 w-full text-lg" disabled={busy || !session || (items.length > 0 && !member) || (items.length === 0 && productLines.length === 0) || balance < 0}>
+            <button className="btn-primary mt-4 w-full text-lg" disabled={busy || !session || (needsMember && !member) || (items.length === 0 && productLines.length === 0) || balance < 0}>
               {busy ? 'Registrando…' : `Cobrar ${formatMoney(paid)}`}
             </button>
             {plans.length > 0 && items.some((it) => plans.find((p) => p.id === it.planId)?.duration_qty === 1 && plans.find((p) => p.id === it.planId)?.duration_unit === 'days') && (
