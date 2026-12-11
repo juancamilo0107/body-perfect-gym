@@ -80,7 +80,8 @@ export function Sell() {
       if (wantedProduct && productList.some((x) => x.id === wantedProduct)) {
         // Venta de producto: sin plan por defecto
         setProductItems([{ productId: wantedProduct, qty: 1 }])
-      } else {
+      } else if (wanted || params.get('usuario')) {
+        // Con usuario o plan escogido se arranca con ese plan; sin nada, la venta empieza vacía (bebidas, día…)
         const initial = planList.find((x) => x.id === wanted) ?? planList.find((x) => x.name === 'Mensualidad sin asesoría') ?? planList[0]
         if (initial) setItems([{ planId: initial.id, periods: 1 }])
       }
@@ -271,7 +272,12 @@ export function Sell() {
                 <ul className="mt-2 divide-y divide-line">
                   {results.map((m) => (
                     <li key={m.id}>
-                      <button type="button" className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-brand/10" onClick={() => setMemberId(m.id)}>
+                      <button type="button" className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-brand/10" onClick={() => {
+                        setMemberId(m.id)
+                        // Al escoger usuario sin nada en la venta, propone la mensualidad
+                        const def = plans.find((x) => x.name === 'Mensualidad sin asesoría') ?? plans[0]
+                        if (items.length === 0 && productLines.length === 0 && def) setItems([{ planId: def.id, periods: 1 }])
+                      }}>
                         <span className="flex-1 font-medium">{m.full_name}</span>
                         <span className="text-sm text-muted">{m.phone}</span>
                         <Badge tone={STATUS_TONE[m.status]}>{STATUS_LABEL[m.status]}</Badge>
@@ -286,7 +292,7 @@ export function Sell() {
                       + Visitante del día ({formatMoney(dayPlan.price)})
                     </button>
                   )}
-                  <p className="text-xs text-muted">Visitantes del día y bebidas se cobran sin usuario (pago completo).</p>
+                  <p className="text-xs text-muted">Sin usuario puedes cobrar el Día o solo bebidas y productos, en Efectivo o Nequi (pago completo).</p>
                 </div>
               </>
             )}
