@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { FREEZE_REASONS, FreezeModal } from '../components/FreezeModal'
 import { PaidPlanModal } from '../components/PaidPlanModal'
+import { ChangePlanModal } from '../components/ChangePlanModal'
 import { PaymentModal, VoidModal } from '../components/PaymentModal'
 import { useSettings } from '../lib/settings'
 import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeader, PendingBalance, Spinner } from '../components/ui'
@@ -80,6 +81,7 @@ export function MemberDetail() {
   const [extra, setExtra] = useState<{ notes: string; custom_data: Record<string, unknown> } | null>(null)
   const [fields, setFields] = useState<CustomField[]>([])
   const [history, setHistory] = useState<Membership[]>([])
+  const [changing, setChanging] = useState<Membership | null>(null)
   const [sales, setSales] = useState<SaleSummary[]>([])
   const [paying, setPaying] = useState<SaleSummary | null>(null)
   const [reload, setReload] = useState(0)
@@ -299,6 +301,9 @@ export function MemberDetail() {
                       {h.status === 'voided' && <Badge tone="danger">Anulada</Badge>}
                     </div>
                   </div>
+                  {manager && h.status === 'active' && (
+                    <button type="button" className="mt-1 text-sm font-semibold text-accent" onClick={() => setChanging(h)}>Cambiar plan</button>
+                  )}
                   <p className="text-sm text-muted">
                     {formatDate(h.start_date)} → vence {formatDate(h.due_date)}
                   </p>
@@ -377,6 +382,17 @@ export function MemberDetail() {
           name={member.full_name}
           onClose={() => setDeleting(false)}
           onDone={() => navigate('/usuarios', { replace: true })}
+        />
+      )}
+      {changing && (
+        <ChangePlanModal
+          membership={changing}
+          onClose={() => setChanging(null)}
+          onDone={() => {
+            setChanging(null)
+            setMsg('Plan cambiado.')
+            refresh()
+          }}
         />
       )}
       {paidOpen && (
@@ -486,7 +502,7 @@ function DeleteMemberModal({ memberId, name, onClose, onDone }: { memberId: stri
     <Modal title="Eliminar usuario" open onClose={onClose}>
       <div className="space-y-4">
         <p>¿Eliminar a <strong>{name}</strong>? Esto no se puede deshacer.</p>
-        <p className="text-sm text-muted">Solo se puede eliminar si fue creado por error y no tiene cobros, entradas, congelaciones ni amigos registrados. El plan cargado como "ya pagado" se borra con él.</p>
+        <p className="text-sm text-muted">Solo se puede eliminar si fue creado por error: sin cobros activos, congelaciones ni amigos registrados. Los cobros anulados se guardan en el historial con su nombre. El plan cargado como "ya pagado" se borra con él.</p>
         {error && <Notice kind="error">{error}</Notice>}
         <div className="flex gap-3">
           <button type="button" className="btn-danger flex-1" disabled={busy} onClick={remove}>{busy ? 'Eliminando…' : 'Sí, eliminar'}</button>
